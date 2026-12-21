@@ -656,6 +656,7 @@ function synthese(id){
   if($('sq')){$('sq').value=SY.q;$('sq').oninput=()=>{SY.q=$('sq').value;drawSres(id)}}
   drawSres(id);
 }
+const noDate=t=>String(t||'').replace(/\(\s*\d{1,2}\/\d{1,2}(\/\d{2,4})?\.?\s*\)/g,'').replace(/^\s*\d{1,2}\/\d{1,2}(\/\d{2,4})?\.?\s*([–-]\s*)?/,'').replace(/\s{2,}/g,' ').trim()||'Bilan';
 function drawSres(id){
   const D=LC(id),box=$('sres');if(!box)return;
   if(!SY.st){
@@ -665,10 +666,10 @@ function drawSres(id){
   }
   const e=D.el.find(x=>x.id===SY.st);if(!e){SY.st=null;return drawSres(id)}
   const s=((SYN[id]||{})[SY.t]||{})[e.id];
-  const blk=(h,a)=>`<section class="hist"><h3>${h}</h3>${a.length?a.map(x=>`<div class="sy"><div class="syh"><span class="t">${esc(x.t)}</span><span class="nt">${esc(x.note||'—')}</span></div>${x.com.map(([l,v])=>`<div class="syc"><b>${esc(l)} :</b> ${esc(v)}</div>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Rien pour ce trimestre.</p>'}</section>`;
+  const blk=(h,a)=>`<section class="hist"><h3>${h}</h3>${a.length?a.map(x=>`<div class="sy"><div class="syh"><span class="t">${esc(noDate(x.t))}</span><span class="nt">${esc(x.note||'—')}</span></div>${x.com.map(([l,v])=>`<div class="syc"><b>${esc(l)} :</b> ${esc(v)}</div>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Rien pour ce trimestre.</p>'}</section>`;
   box.innerHTML=`<div class="syn-top"><span class="big">${esc(e.nom)}${e.last?' <small class="note">'+esc(e.last)+'</small>':''}</span><span class="moy"><small>Moyenne T${esc(SY.t||'')}</small>${esc(s&&s.moy||'—')}</span></div>
   <div class="note" style="margin-top:6px">Étiquettes : ${fiche(e)}${(e.att||[]).length?' · à signer : '+(e.att||[]).map(a=>esc(a.c)).join(', '):''}</div>
-  ${s?blk('Bilans',s.bil)+blk('Automatismes',s.aut)+`<section class="hist"><h3>Plickers</h3>${s.pl.length?'<div class="row">'+s.pl.map(([d,v])=>`<span class="tag">${esc(d)} : <b>${esc(v)}</b></span>`).join('')+'</div>':'<p class="note" style="margin:0">Aucune note Plickers.</p>'}</section>`:'<p class="note">Pas de notes pour cet élève ce trimestre.</p>'}`;
+  ${s?blk('Bilans',s.bil)+blk('Automatismes',s.aut)+`<section class="hist"><h3>Plickers</h3>${s.pl.length?'<div class="row">'+s.pl.map(([d,v])=>`<span class="tag"><b>${esc(v)}</b></span>`).join('')+'</div>':'<p class="note" style="margin:0">Aucune note Plickers.</p>'}</section>`:'<p class="note">Pas de notes pour cet élève ce trimestre.</p>'}`;
 }
 
 /* ----- Fichiers zip / xlsx / ods, traités localement ----- */
