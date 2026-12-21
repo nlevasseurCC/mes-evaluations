@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Mes évaluations</title>
-<meta name="claude:search" content="Application simple pour enseignant qui liste ses classes. Pour chaque classe : les deux prochaines évaluations (test d'automatismes et bilan de chapitre) avec dates et historique, et le suivi des remarques données aux élèves (codes rouges ou verts) avec la liste des signatures à voir. Import et export du fichier de notes en tableur, et page de synthèse par élève et par trimestre. Tout reste sur l'appareil. Grandes tuiles tactiles pensées pour iPad, façon carnet de bord de classe.">
+<meta name="claude:search" content="Application simple pour enseignant qui liste ses classes. Pour chaque classe : les deux prochaines évaluations (test d'automatismes et bilan de chapitre) avec dates et historique, et le suivi des vignettes données aux élèves (codes rouges ou verts) avec la liste des signatures à voir. Import et export du fichier de notes en tableur, et page de synthèse par élève et par trimestre. Tout reste sur l'appareil. Grandes tuiles tactiles pensées pour iPad, façon carnet de bord de classe.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0e1424);--card:light-dark(#fff,#17203a);--ink:light-dark(#14213d,#eef2fb);--mute:light-dark(#5b6785,#a3aecb);--band:light-dark(#2f4bd8,#1d2f8f);--acc:#ff5a3c;--ok:light-dark(#11795a,#4fd1a5);--line:light-dark(#dfe4f0,#2a3558)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -160,16 +160,16 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 <div class="sheet" id="confirm2"><div class="box"><p id="c2msg" style="margin:0;font-size:19px"></p><div class="row"><button class="pri" id="c2a"></button><button class="sec" id="c2b"></button></div></div></div>
 <div class="sheet" id="io"><div class="box">
   <h2>Import / Export</h2>
-  <p class="note" style="margin:0">Les fichiers sont lus et fabriqués sur cet appareil. Les noms des élèves et les remarques restent sur cet iPad : ils ne sont ni envoyés sur Internet, ni enregistrés sur votre compte Claude.</p>
+  <p class="note" style="margin:0">Les fichiers sont lus et fabriqués sur cet appareil. Les noms des élèves et les vignettes restent sur cet iPad : ils ne sont ni envoyés sur Internet, ni enregistrés sur votre compte Claude.</p>
   <button class="pri" id="imp" type="button">Importer un fichier .ods ou .xlsx</button>
   <input type="file" id="impf" accept=".ods,.xlsx,application/vnd.oasis.opendocument.spreadsheet,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-  <p class="note" style="margin:0">Feuilles par classe et par trimestre (ex. « 6D-T1 », « 6D-T2 ») : les élèves retenus sont ceux du dernier trimestre. L’export reprend votre fichier tel quel, en ajoutant seulement la colonne « Étiquette » et les feuilles « Appli remarques » et « Appli devoirs ».</p>
+  <p class="note" style="margin:0">Feuilles par classe et par trimestre (ex. « 6D-T1 », « 6D-T2 ») : les élèves retenus sont ceux du dernier trimestre. L’export reprend votre fichier tel quel, en ajoutant seulement la colonne « Vignettes » et les feuilles « Appli vignettes » et « Appli devoirs ».</p>
   <button class="sec" id="exp" type="button">Exporter</button>
   <p class="note" id="expN" style="margin:0"></p>
   <button class="lnk" id="ioNo" type="button">Fermer</button>
 </div></div>
 <div class="sheet" id="nr"><form class="box" id="nrf">
-  <h2>Créer une remarque</h2>
+  <h2>Créer une vignette</h2>
   <label class="lab">Nom<input type="text" id="nrN" placeholder="ex. Retard" autocomplete="off"></label>
   <label class="lab">Code<input type="text" id="nrC" placeholder="ex. R" maxlength="6" autocomplete="off"></label>
   <div class="row"><button type="button" class="chip neg on" id="nrNeg" style="min-height:48px">Négative (rouge)</button><button type="button" class="chip pos" id="nrPos" style="min-height:48px">Positive (verte)</button></div>
@@ -221,7 +221,7 @@ function home(){
       return `<div class="r${old?' old':''}"><span class="n">${name}</span>${st||`<span><span class="dt">${e.date?esc(fmtS(e.date)):AS}</span> ${e.entr?`<span class="en">(${esc(fmtS(e.entr))})</span>`:(old?'':`<span class="en">(${AS})</span>`)}</span>`}</div>`}).join('');
     const lv=(String(c.name).match(/^\s*([356])/)||[])[1];
     const np=((L.c[c.id]||{}).el||[]).reduce((t,e)=>t+((e.att||[]).length),0);
-    return `<button class="cls${lv?' l'+lv:''}" data-id="${esc(c.id)}"><b>${esc(c.name)}${np&&!moving?`<span class="pst" aria-label="${np} remarque${np>1?'s':''} à faire signer">${np}</span>`:''}</b>${moving?`<div class="mv"><span data-mv="-1">◀</span><span data-mv="-c">▲</span><span data-mv="c">▼</span><span data-mv="1">▶</span></div>`:rows}</button>`}).join('')+(moving?'':'<button class="cls add" id="addTile">+ Ajouter une classe</button>')+'</div>';
+    return `<button class="cls${lv?' l'+lv:''}" data-id="${esc(c.id)}"><b>${esc(c.name)}${np&&!moving?`<span class="pst" aria-label="${np} vignette${np>1?'s':''} à faire signer">${np}</span>`:''}</b>${moving?`<div class="mv"><span data-mv="-1">◀</span><span data-mv="-c">▲</span><span data-mv="c">▼</span><span data-mv="1">▶</span></div>`:rows}</button>`}).join('')+(moving?'':'<button class="cls add" id="addTile">+ Ajouter une classe</button>')+'</div>';
   if(moving){$('mvDone').onclick=()=>{moving=false;home()};
     const g=document.querySelector('.grid'),cols=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length||1,N=S.classes.length;
     const step=v=>v==='c'?cols:v==='-c'?-cols:+v;
@@ -296,7 +296,7 @@ $('addf').onsubmit=e=>{e.preventDefault();const v=$('newc').value.trim();if(!v)r
 $('copy').onclick=()=>{const t=JSON.stringify({...S,eleves:L});navigator.clipboard.writeText(t).then(()=>toast('Sauvegarde copiée'),()=>{$('restore').value=t;$('restore').select();toast('Sélectionnez et copiez le texte')})};
 $('doRestore').onclick=()=>{try{const o=JSON.parse($('restore').value);if(!Array.isArray(o.classes))throw 0;ask('Remplacer toutes les données actuelles par cette sauvegarde ?',()=>{if(o.eleves&&o.eleves.c){L=Object.assign({types:L.types,c:{},lastExp:0},o.eleves);saveL()}delete o.eleves;S=o;save();list();render();toast('Sauvegarde restaurée')})}catch(e){toast('Texte de sauvegarde non reconnu')}};
 
-/* ===== Élèves et remarques : stockés uniquement sur cet appareil (jamais dans la base en ligne) ===== */
+/* ===== Élèves et vignettes : stockés uniquement sur cet appareil (jamais dans la base en ligne) ===== */
 const DEFR=[{c:'L',n:'Leçon',neg:1},{c:'Corr',n:'Corrections',neg:1},{c:'B',n:'Bavardages',neg:1},{c:'W/C',n:'Travail / Concentration',neg:1},{c:'M',n:'Matériel',neg:1},{c:'E',n:'Exo non fait',neg:1},{c:'P+',n:'Participation ++',neg:0},{c:'W+',n:'Bon travail classe',neg:0}];
 const LK='eleves-v1';
 let L={types:DEFR.map(t=>({...t})),c:{},lastExp:0},dl=null;
@@ -312,7 +312,7 @@ const dS=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
 const dFR=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
 function expWarn(){
   if(!Object.values(L.c).some(d=>d.el&&d.el.length))return '';
-  if(!L.lastExp)return 'Pensez à exporter vos remarques (aucun export pour l’instant).';
+  if(!L.lastExp)return 'Pensez à exporter vos vignettes (aucun export pour l’instant).';
   const n=Math.floor((Date.now()-L.lastExp)/864e5);
   return n>=7?'Dernier export il y a '+n+' jours : pensez à exporter.':'';
 }
@@ -323,9 +323,9 @@ function classe(id){
   const c=cls(id);if(!c)return home();cur=id;view='classe';
   const D=LC(id),pend=[];D.el.forEach(e=>(e.att||[]).forEach(a=>pend.push({e,a})));
   $('view').innerHTML=`<button class="sec back" id="back">‹ Toutes les classes</button><h1>${esc(c.name)}</h1>
-  <div class="big2"><button class="pri bigb" id="goR">Remarques</button><button class="sec bigb lo" id="goD">Devoirs</button><button class="sec bigb lo" id="goS">Synthèse élève</button></div>
+  <div class="big2"><button class="pri bigb" id="goR">Vignettes</button><button class="sec bigb lo" id="goD">Devoirs</button><button class="sec bigb lo" id="goS">Synthèse élève</button></div>
   <section class="hist"><h3>Signatures à voir${pend.length?' ('+pend.length+')':''}</h3>${pend.length?pend.map(({e,a},j)=>`<div class="pd"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<span class="d">${esc(dS(a.d))}</span><button class="ok" data-sg="${j}" data-ok="1">Signé</button><button class="ko" data-sg="${j}" data-ok="0">Non signé</button></div>`).join(''):'<p class="note" style="margin:0">Aucune signature en attente.</p>'}</section>
-  <section class="hist"><h3>Fiches élèves</h3>${D.el.length?D.el.map(e=>`<div class="fe"><span class="t">${esc(e.nom)}</span><span>${fiche(e)}</span><button class="ic" data-edel="${esc(e.id)}" aria-label="Supprimer une remarque de ${esc(e.nom)}">✕</button></div>`).join(''):'<p class="note">Aucun élève pour l’instant. Importez le fichier avec le bouton « Import / Export » de l’accueil</p>'}</section>`;
+  <section class="hist"><h3>Fiches élèves</h3>${D.el.length?D.el.map(e=>`<div class="fe"><span class="t">${esc(e.nom)}</span><span>${fiche(e)}</span><button class="ic" data-edel="${esc(e.id)}" aria-label="Supprimer une vignette de ${esc(e.nom)}">✕</button></div>`).join(''):'<p class="note">Aucun élève pour l’instant. Importez le fichier avec le bouton « Import / Export » de l’accueil</p>'}</section>`;
   $('back').onclick=home;
   $('goD').onclick=()=>detail(id);
   $('goS').onclick=()=>{SY.q='';SY.st=null;synthese(id)};
@@ -339,21 +339,21 @@ function classe(id){
 function rmSheet(id,eid){
   const D=LC(id),e=D.el.find(x=>x.id===eid);if(!e)return;
   const it=[...(e.att||[]).map((a,i)=>({a,k:'att',i,lab:'à faire signer'})),...(e.f||[]).map((a,i)=>({a,k:'f',i,lab:a.s?'signée':'non signée'}))];
-  $('rmT').textContent='Remarques de '+e.nom;
-  $('rmL').innerHTML=it.length?it.map((x,j)=>`<div class="td">${chip(x.a.c)}<span class="t">${esc(x.lab)}${x.a.d?' · '+esc(dS(x.a.d)):''}</span><button class="danger" data-rx="${j}">Supprimer</button></div>`).join(''):'<p class="note">Aucune remarque pour cet élève.</p>';
+  $('rmT').textContent='Vignettes de '+e.nom;
+  $('rmL').innerHTML=it.length?it.map((x,j)=>`<div class="td">${chip(x.a.c)}<span class="t">${esc(x.lab)}${x.a.d?' · '+esc(dS(x.a.d)):''}</span><button class="danger" data-rx="${j}">Supprimer</button></div>`).join(''):'<p class="note">Aucune vignette pour cet élève.</p>';
   $('rmL').querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{const x=it[+b.dataset.rx];$('rmS').classList.remove('on');
-    ask('Supprimer la remarque '+x.a.c+' ('+x.lab+') de '+e.nom+' ?',()=>{e[x.k].splice(x.i,1);saveL();classe(id);toast('Remarque supprimée')})});
+    ask('Supprimer la vignette '+x.a.c+' ('+x.lab+') de '+e.nom+' ?',()=>{e[x.k].splice(x.i,1);saveL();classe(id);toast('Vignette supprimée')})});
   $('rmS').classList.add('on');
 }
-/* ----- Page Remarques ----- */
+/* ----- Page Vignettes ----- */
 function rzReset(){RZ.q='';RZ.st=null;RZ.rm=null;RZ.sel=new Set();RZ.del=false}
 function remarques(id){
   const c=cls(id);if(!c)return home();cur=id;view='rem';
-  $('view').innerHTML=`<button class="sec back" id="back">‹ ${esc(c.name)}</button><h1>Remarques – ${esc(c.name)}</h1>
+  $('view').innerHTML=`<button class="sec back" id="back">‹ ${esc(c.name)}</button><h1>Vignettes – ${esc(c.name)}</h1>
   <input type="text" id="q" placeholder="Prénom de l'élève" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-top:14px">
   <div id="rz"></div>
   <div id="chips" class="chips"></div>
-  <div class="row"><button class="sec" id="newR">Créer remarque</button><button class="sec" id="delR">Supprimer remarque</button></div>
+  <div class="row"><button class="sec" id="newR">Créer vignette</button><button class="sec" id="delR">Supprimer vignette</button></div>
   <div id="today"></div>`;
   $('back').onclick=()=>{rzReset();classe(id)};
   $('q').value=RZ.q;
@@ -365,11 +365,11 @@ function remarques(id){
 function drawChips(){
   const box=$('chips');if(!box)return;
   box.classList.toggle('del',RZ.del);
-  $('delR').textContent=RZ.del?'Terminer la suppression':'Supprimer remarque';
+  $('delR').textContent=RZ.del?'Terminer la suppression':'Supprimer vignette';
   box.innerHTML=L.types.map((t,i)=>`<button class="chip ${t.neg?'neg':'pos'}${RZ.rm===t.c?' on':''}" data-r="${i}"><b>${RZ.del?'✕ ':''}${esc(t.c)}</b><small>${esc(t.n)}</small></button>`).join('');
   box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
     const t=L.types[+b.dataset.r];if(!t)return;
-    if(RZ.del)return ask('Supprimer la remarque « '+t.n+' » ('+t.c+') ? Les remarques déjà données restent dans les fiches.',()=>{L.types=L.types.filter(x=>x!==t);saveL();drawChips()});
+    if(RZ.del)return ask('Supprimer la vignette « '+t.n+' » ('+t.c+') ? Les vignettes déjà données restent dans les fiches.',()=>{L.types=L.types.filter(x=>x!==t);saveL();drawChips()});
     if(RZ.st)return assign([RZ.st],t.c);
     RZ.rm=RZ.rm===t.c?null:t.c;RZ.sel=new Set();drawChips();drawRZ();
   });
@@ -380,14 +380,14 @@ function drawRZ(){
   const stBtns=(attr,sel)=>`<div class="sts">${m.map(e=>`<button class="stb${sel&&sel.has(e.id)?' on':''}" ${attr}="${esc(e.id)}">${esc(e.nom)}</button>`).join('')}</div>`;
   let h;
   if(!D.el.length)h='<p class="note">Aucun élève dans cette classe : importez la liste depuis l’accueil (Import / Export) ou ajoutez-les sur la page de la classe.</p>';
-  else if(RZ.del)h='<p class="lab2">Touchez la remarque à supprimer.</p>';
+  else if(RZ.del)h='<p class="lab2">Touchez la vignette à supprimer.</p>';
   else if(RZ.rm){const n=RZ.sel.size;
     h=`<p class="lab2">${chip(RZ.rm)} Touchez les élèves concernés${q?' (filtrés)':''}</p>${m.length?stBtns('data-s',RZ.sel):'<p class="note">Aucun élève ne correspond.</p>'}
     <div class="row"><button class="pri" id="val"${n?'':' disabled'}>Valider pour ${n} élève${n>1?'s':''}</button><button class="sec" id="ann">Annuler</button></div>`}
   else if(RZ.st){const e=D.el.find(x=>x.id===RZ.st);
-    h=`<p class="lab2">Élève : <b>${esc(e?e.nom:'')}</b>. Touchez une remarque ci-dessous.</p><button class="lnk" id="chg">Changer d’élève</button>`}
+    h=`<p class="lab2">Élève : <b>${esc(e?e.nom:'')}</b>. Touchez une vignette ci-dessous.</p><button class="lnk" id="chg">Changer d’élève</button>`}
   else if(q)h=m.length?stBtns('data-p'):'<p class="note">Aucun élève ne contient « '+esc(RZ.q)+' ».</p>';
-  else h='<p class="note">Tapez quelques lettres d’un prénom, ou touchez d’abord une remarque pour la donner à plusieurs élèves.</p>';
+  else h='<p class="note">Tapez quelques lettres d’un prénom, ou touchez d’abord une vignette pour la donner à plusieurs élèves.</p>';
   box.innerHTML=h;
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=b.dataset.s;RZ.sel.has(i)?RZ.sel.delete(i):RZ.sel.add(i);drawRZ()});
   box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{RZ.st=b.dataset.p;drawRZ();$('q').blur()});
@@ -405,9 +405,9 @@ function assign(ids,code){
 function drawToday(){
   const box=$('today');if(!box)return;
   const D=LC(cur),t=today(),it=[];D.el.forEach(e=>(e.att||[]).forEach(a=>{if(a.d===t)it.push({e,a})}));
-  box.innerHTML=it.length?`<section class="hist"><h3>Remarques données aujourd’hui (${it.length})</h3>${it.map(({e,a})=>`<div class="td"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<button class="ic" data-un="${it.indexOf(it.find(x=>x.a===a))}" aria-label="Annuler cette remarque">✕</button></div>`).join('')}</section>`:'';
+  box.innerHTML=it.length?`<section class="hist"><h3>Vignettes données aujourd’hui (${it.length})</h3>${it.map(({e,a})=>`<div class="td"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<button class="ic" data-un="${it.indexOf(it.find(x=>x.a===a))}" aria-label="Annuler cette vignette">✕</button></div>`).join('')}</section>`:'';
   box.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const P=it[+b.dataset.un];if(!P)return;const e=P.e;
-    e.att=(e.att||[]).filter(a=>a!==P.a);saveL();drawToday();toast('Remarque annulée')});
+    e.att=(e.att||[]).filter(a=>a!==P.a);saveL();drawToday();toast('Vignette annulée')});
 }
 let nrNeg=1;
 function openNewR(){$('nrN').value='';$('nrC').value='';$('nrErr').textContent='';setNeg(1);$('nr').classList.add('on');setTimeout(()=>$('nrN').focus(),50)}
@@ -418,11 +418,11 @@ $('nrf').onsubmit=e=>{e.preventDefault();const n=$('nrN').value.trim(),c=$('nrC'
   if(!n||!c)return $('nrErr').textContent='Indiquez un nom et un code.';
   if(/[,;*]/.test(c))return $('nrErr').textContent='Le code ne peut pas contenir de virgule, de point-virgule ni d’étoile.';
   if(L.types.some(t=>norm(t.c)===norm(c)))return $('nrErr').textContent='Ce code existe déjà.';
-  L.types.push({c,n,neg:nrNeg});saveL();$('nr').classList.remove('on');drawChips();toast('Remarque « '+n+' » créée')};
+  L.types.push({c,n,neg:nrNeg});saveL();$('nr').classList.remove('on');drawChips();toast('Vignette « '+n+' » créée')};
 
 /* ----- Import / Export du fichier de notes (traité uniquement sur cet appareil) ----- */
 const T_NS='urn:oasis:names:tc:opendocument:xmlns:table:1.0',O_NS='urn:oasis:names:tc:opendocument:xmlns:office:1.0',X_NS='urn:oasis:names:tc:opendocument:xmlns:text:1.0',ST_NS='urn:oasis:names:tc:opendocument:xmlns:style:1.0',FO_NS='urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0',CX_NS='urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0';
-const SH_REM='Appli remarques',SH_DEV='Appli devoirs';
+const SH_REM='Appli vignettes',SH_REM_OLD='Appli remarques',SH_DEV='Appli devoirs';
 let FILE=null,SYN={};
 /* stockage local (IndexedDB) du fichier importé et de la synthèse */
 const idb=()=>new Promise((ok,ko)=>{try{const r=indexedDB.open('appli-notes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});
@@ -498,7 +498,7 @@ function planImport(sheets){
   for(const s of sheets){
     const m=s.name.trim().match(/^(.+?)\s*-\s*T\s*([123])$/i);
     if(m){const k=ck(m[1]);(by[k]=by[k]||{pref:m[1].trim(),t:{}}).t[m[2]]=s;continue}
-    if(norm(s.name)===norm(SH_REM))plan.rem=s.rows;
+    if(norm(s.name)===norm(SH_REM)||norm(s.name)===norm(SH_REM_OLD))plan.rem=s.rows;
     if(norm(s.name)===norm(SH_DEV))plan.dev=s.rows;
   }
   for(const k in by){
@@ -591,17 +591,17 @@ async function buildOds(){
   const by={};sheets.forEach((s,i)=>{const m=s.name.trim().match(/^(.+?)\s*-\s*T\s*([123])$/i);if(m){const k=ck(m[1]);if(!by[k]||by[k].t<m[2])by[k]={t:m[2],i}}});
   for(const c of S.classes){
     const b=by[ck(c.name)];if(!b)continue;const s=sheets[b.i],t=tables[b.i],D=L.c[c.id];if(!t||!D)continue;
-    let col=-1;for(let r=0;r<3&&col<0;r++)(s.rows[r]||[]).forEach((v,i)=>{if(col<0&&/^etiquettes?$/.test(norm(v)))col=i});
+    let col=-1;for(let r=0;r<3&&col<0;r++)(s.rows[r]||[]).forEach((v,i)=>{if(col<0&&/^(etiquettes?|vignettes?)$/.test(norm(v)))col=i});
     let hr=2;
     if(col<0){let mx=0;s.rows.forEach(r=>{if(r)r.forEach((v,i)=>{if(v&&i>mx)mx=i})});col=mx+1}
-    else for(let r=0;r<3;r++)if(/^etiquettes?$/.test(norm((s.rows[r]||[])[col])))hr=r;
-    setCell(cellAt(rowAt(t,hr),col),[{t:'Étiquette'}]);
+    else for(let r=0;r<3;r++)if(/^(etiquettes?|vignettes?)$/.test(norm((s.rows[r]||[])[col])))hr=r;
+    setCell(cellAt(rowAt(t,hr),col),[{t:'Vignettes'}]);
     const rowsBy={};s.rows.forEach((r,ri)=>{if(ri>=3&&r&&r[1]&&r[2])rowsBy[skey(r[1],r[2])]=ri});
     for(const k in rowsBy){const e=D.el.find(x=>x.id===k);setCell(cellAt(rowAt(t,rowsBy[k]),col),e?etiq(e):[])}
   }
   // feuilles de l'appli (remplacées à chaque export)
-  tables.filter(t=>[SH_REM,SH_DEV].map(norm).includes(norm(t.getAttributeNS(T_NS,'name')))).forEach(t=>t.parentNode.removeChild(t));
-  const rem=[['Classe','Nom','Prénom','Code','Date','État','','','Code','Remarque','Type']];
+  tables.filter(t=>[SH_REM,SH_REM_OLD,SH_DEV].map(norm).includes(norm(t.getAttributeNS(T_NS,'name')))).forEach(t=>t.parentNode.removeChild(t));
+  const rem=[['Classe','Nom','Prénom','Code','Date','État','','','Code','Vignette','Type']];
   S.classes.forEach(c=>((L.c[c.id]||{}).el||[]).forEach(e=>{
     const nom=e.last||'',pre=e.pre||e.nom;
     (e.f||[]).forEach(x=>rem.push([c.name,nom,pre,x.c,dFR(x.d),x.s?'signé':'non signé']));
@@ -669,7 +669,7 @@ function drawSres(id){
   const s=((SYN[id]||{})[SY.t]||{})[e.id];
   const blk=(h,a)=>`<section class="hist"><h3>${h}</h3>${a.length?a.map(x=>`<div class="sy"><div class="syh"><span class="t">${esc(noDate(x.t))}</span><span class="nt">${esc(x.note||'—')}</span></div>${x.com.map(([l,v])=>`<div class="syc"><b>${esc(l)} :</b> ${esc(v)}</div>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Rien pour ce trimestre.</p>'}</section>`;
   box.innerHTML=`<div class="syn-top"><span class="big">${esc(e.nom)}${e.last?' <small class="note">'+esc(e.last)+'</small>':''}</span><span class="moy"><small>Moyenne T${esc(SY.t||'')}</small>${esc(s&&s.moy||'—')}</span></div>
-  <div class="note" style="margin-top:6px">Étiquettes : ${fiche(e)}${(e.att||[]).length?' · à signer : '+(e.att||[]).map(a=>esc(a.c)).join(', '):''}</div>
+  <div class="note" style="margin-top:6px">Vignettes : ${fiche(e)}${(e.att||[]).length?' · à signer : '+(e.att||[]).map(a=>esc(a.c)).join(', '):''}</div>
   ${s?blk('Bilans',s.bil)+blk('Automatismes',s.aut)+`<section class="hist"><h3>Plickers</h3>${s.pl.length?'<div class="row">'+s.pl.map(([d,v])=>`<span class="tag"><b>${esc(v)}</b></span>`).join('')+'</div>':'<p class="note" style="margin:0">Aucune note Plickers.</p>'}</section>`:'<p class="note">Pas de notes pour cet élève ce trimestre.</p>'}`;
 }
 
