@@ -442,6 +442,7 @@ function openIO(){
   $('exp').disabled=!(FILE&&FILE.ods);$('exp').onclick=expClick;
   $('io').classList.add('on');
 }
+$('rmNo').onclick=()=>$('rmS').classList.remove('on');
 $('ioNo').onclick=()=>$('io').classList.remove('on');
 $('imp').onclick=()=>$('impf').click();
 const ask2=(m,a,b,fa,fb)=>{$('c2msg').textContent=m;$('c2a').textContent=a;$('c2b').textContent=b;$('confirm2').classList.add('on');
