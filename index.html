@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Évaluations">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Mes évaluations</title>
+<meta name="claude:search" content="Application simple pour enseignant qui liste ses classes. Pour chaque classe : les deux prochaines évaluations (test d'automatismes et bilan de chapitre) avec dates et historique, et le suivi des remarques données aux élèves (codes rouges ou verts) avec la liste des signatures à voir. Import et export du fichier de notes en tableur, et page de synthèse par élève et par trimestre. Tout reste sur l'appareil. Grandes tuiles tactiles pensées pour iPad, façon carnet de bord de classe.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0e1424);--card:light-dark(#fff,#17203a);--ink:light-dark(#14213d,#eef2fb);--mute:light-dark(#5b6785,#a3aecb);--band:light-dark(#2f4bd8,#1d2f8f);--acc:#ff5a3c;--ok:light-dark(#11795a,#4fd1a5);--line:light-dark(#dfe4f0,#2a3558)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{background:var(--band);color:#fff;padding:22px max(16px,env(safe-area-inset-left)) 26px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0;flex:1}
+h2{font-size:26px;margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border-radius:14px;border:0;padding:0 18px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hb{background:rgba(255,255,255,.16);color:#fff}
+.pri{background:var(--acc);color:#fff}
+.sec{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.lnk{background:none;color:var(--mute);padding:0 8px;font-weight:400;text-decoration:underline}
+main{padding:max(20px,env(safe-area-inset-top)) 0 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.cls{background:var(--card);border-radius:20px;padding:20px;text-align:left;min-height:150px;display:flex;flex-direction:column;gap:8px;border:4px solid var(--bd,var(--line));-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.cls b{font-size:28px;line-height:1.1;text-align:left}
+.cls[data-id]{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:start;align-content:start;min-height:0}
+.cls[data-id] b{grid-row:1/span 2;align-self:start;padding-top:2px}
+.cls[data-id] .r{grid-column:2}
+.cls[data-id] .r:first-of-type{border-top:0;padding-top:0}
+.cls.l5{background:#fff4c2;--bd:#e2bf2f;--ink:#14213d;--mute:#5b6785;--line:rgba(0,0,0,.1);color:#14213d}
+.cls.l6{background:#d9f3d9;--bd:#5fb35f;--ink:#14213d;--mute:#5b6785;--line:rgba(0,0,0,.1);color:#14213d}
+.cls.l3{background:#ffdcd8;--bd:#e0695c;--ink:#14213d;--mute:#5b6785;--line:rgba(0,0,0,.1);color:#14213d}
+.cls.press{transform:scale(.97)}
+.moving .cls[data-id]{animation:wig .3s ease-in-out infinite alternate}
+@keyframes wig{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){.moving .cls[data-id]{animation:none}}
+.mv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;grid-column:1/-1;margin-top:6px}
+.mv span{min-height:44px;border-radius:12px;background:rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;font-size:22px}
+.mv span[aria-disabled]{opacity:.25}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap}
+.cls.l5,.cls.l6,.cls.l3{--ok:#11795a}
+.cls .r{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding-top:10px;border-top:1px solid var(--line);font-weight:400}
+.cls .k{font-size:13px;color:var(--mute)}
+.cls .n{font-size:24px;font-weight:700;line-height:1.2}
+.cls .dt{color:#e0262b;font-weight:700;font-size:17px}
+.cls .en{color:var(--ok);font-size:14px;font-weight:400}
+.cls .old,.cls .old .dt,.cls .old .en,.cls .old .n{color:light-dark(#a9b1c3,#6b7591)}
+.cls.l5 .old,.cls.l5 .old *,.cls.l6 .old,.cls.l6 .old *,.cls.l3 .old,.cls.l3 .old *{color:#a9b1c3}
+@media(max-width:600px){.fl>span:first-child{white-space:normal;line-height:1.2;padding-top:4px;font-size:15px}.fl input[type=date]{font-size:15px;padding:0 8px}.fl>span:first-child{min-width:0}.ev{padding:16px}.cls[data-id]{column-gap:8px}.cls[data-id] b{font-size:19px}.cls[data-id] .r{padding-top:4px}.cls .n{font-size:16px!important}.cls .dt{font-size:14px!important}.cls .en{font-size:12px!important}.cls.add{min-height:60px;font-size:16px;padding:10px}h1{font-size:26px}.hb{font-size:14px;padding:0 12px}.cls .dt,.cls .en{white-space:nowrap}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cls{padding:12px;min-height:0;border-radius:16px}.cls b{font-size:22px}.cls .n{font-size:18px}.cls .dt{font-size:15px}.cls .en{font-size:13px}.cls .r{padding-top:8px}}
+.cls .old .dt{font-weight:400}
+.cls .st{font-weight:600;font-size:16px;color:#7a4fd6}
+.cls .as{color:#b4bccd!important;font-style:normal;font-weight:400}
+.soon{color:var(--acc)!important}
+.empty{background:var(--card);border-radius:20px;padding:32px;text-align:center;border:2px dashed var(--line)}
+.evs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-top:18px}
+.ev{background:var(--card);border-radius:22px;padding:22px;border:2px solid var(--line);display:flex;flex-direction:column;gap:16px}
+.ev h3{margin:0;font-size:34px;text-align:center}
+.ev{gap:12px}
+.ev-auto{background:#dbeafe;border-color:#93b8ec;--ink:#14213d;--bg:#fff;--line:#93b8ec;color:#14213d}
+.ev-bilan{background:#fff4c2;border-color:#e2bf2f;--ink:#14213d;--bg:#fff;--line:#e2bf2f;color:#14213d}
+.fl{display:flex;align-items:flex-start;gap:10px}
+.fl>span:first-child{font-weight:600;line-height:48px;white-space:nowrap}
+.et{justify-content:center}.et button{flex:1;max-width:12em}
+.dts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dc{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.dc>span{font-weight:600;text-align:center}
+.dc input{width:100%}
+.fl .col{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.fl .num{width:4.5em;text-align:center}
+.fl.fn>span:first-child{min-width:0}
+.fl .ti{flex:1;width:auto;min-width:10em}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.big{font-size:clamp(24px,3.4vw,32px);font-weight:700;line-height:1.15}
+.tag{display:inline-block;font-size:15px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--bg);margin-top:4px}
+.lab{font-size:14px;color:var(--mute);margin-bottom:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=date],input[type=text]{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px;font-size:17px}
+input[type=text]{width:100%}
+.none{color:var(--mute);font-style:italic}
+.back{margin-bottom:14px}
+.sheet{position:fixed;inset:0;background:rgba(10,15,30,.55);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:5}
+.sheet.on{display:flex}
+.box{background:var(--card);border-radius:22px;padding:24px;width:min(560px,100%);display:flex;flex-direction:column;gap:14px}
+.li{display:flex;gap:8px;align-items:center}
+.li input{flex:1}
+.ic{min-width:48px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.del{color:var(--acc)}
+.note{font-size:14px;color:var(--mute)}
+textarea{width:100%;min-height:90px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:14px/1.4 ui-monospace,monospace;padding:10px}
+.hist{background:var(--card);border-radius:22px;padding:22px;border:2px solid var(--line);margin-top:18px}
+.hist h3{margin:0 0 10px;font-size:22px}
+.hi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.hi .t{font-weight:600}.hi .d{font-size:15px;color:var(--mute);grid-column:2}
+.hi .dot{grid-row:span 2}.hi .ic{grid-row:span 2}
+.add{border:2px dashed var(--line);background:none;color:var(--mute);justify-content:center;align-items:center;font-size:20px}
+.danger{background:none;color:var(--acc);border:2px solid var(--acc)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.big2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.bigb{min-height:96px;font-size:26px;border-radius:20px}
+.pd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pd .t{font-weight:600;flex:1 1 8em}.pd .d{font-size:14px;color:var(--mute);min-width:3.5em}
+.ok{background:var(--ok);color:#fff}.ko{background:none;border:2px solid #d0021b;color:#d0021b}
+.chip{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;padding:2px 10px;font-weight:700;color:#fff;min-width:48px;font-size:16px;line-height:1.6}
+.chip.neg{background:#d0021b}.chip.pos{background:#11795a}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+button.chip{min-height:76px;flex-direction:column;gap:0;line-height:1.2;padding:8px}
+button.chip b{font-size:24px}button.chip small{font-size:13px;font-weight:400}
+button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
+.chips.del button.chip{border:3px dashed #fff;opacity:.85}
+.sts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:10px 0}
+.stb{background:var(--card);border:2px solid var(--line);text-align:left;font-weight:600}
+.stb.on{background:var(--band);color:#fff;border-color:var(--band)}
+.fe{display:grid;grid-template-columns:minmax(6em,auto) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.fe .t{font-weight:600}.ns{color:#d0021b;font-weight:700}
+.lab2{font-size:18px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.box label.lab{display:flex;flex-direction:column;gap:4px;font-size:15px}
+.td{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.td .t{flex:1}
+.pst{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#d0021b;color:#fff;font-size:18px;font-weight:700;margin-top:8px;box-shadow:0 0 0 3px #fff}
+@media(max-width:600px){.pst{width:30px;height:30px;font-size:14px}}
+.bigb.lo{background:#ffe1c7;color:#7a3a00;border:2px solid #f5b27a}
+.tri{margin:14px 0}.tri button{min-width:90px;font-size:20px}
+.syn-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.moy{display:flex;flex-direction:column;align-items:center;background:var(--band);color:#fff;border-radius:18px;padding:10px 22px;font-size:34px;font-weight:700;line-height:1.1}.moy small{font-size:14px;font-weight:400}
+.sy{padding:10px 0;border-top:1px solid var(--line)}.syh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.syh .t{font-weight:600}.syh .nt{font-size:24px;font-weight:700;color:#d0021b}
+.syc{font-size:15px;margin-top:2px}.syc b{font-weight:600;color:var(--mute)}
+@media(max-width:600px){.big2{grid-template-columns:minmax(0,1fr)}.bigb{min-height:64px;font-size:22px}}
+.warn{color:var(--acc);font-weight:600;font-size:15px}
+</style>
+</head>
+<body>
+<main><div class="wrap" id="view"><p class="note">Chargement…</p></div></main>
+
+<div class="sheet" id="sheet"><div class="box">
+  <h2>Mes classes</h2>
+  <div id="list"></div>
+  <form class="li" id="addf"><input type="text" id="newc" placeholder="Nouvelle classe (ex. 4e B)" autocomplete="off"><button class="pri" type="submit">Ajouter</button></form>
+  <details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Sauvegarde</summary>
+    <p class="note">Copiez ce texte (dans Notes, un mail…) pour garder une copie. Pour restaurer, collez-le puis touchez « Restaurer ».</p>
+    <div class="row"><button class="sec" id="copy" type="button">Copier la sauvegarde</button></div>
+    <textarea id="restore" placeholder="Coller une sauvegarde ici"></textarea>
+    <div class="row"><button class="sec" id="doRestore" type="button">Restaurer</button></div>
+  </details>
+  <p class="note" id="sync"></p>
+  <button class="pri" id="close" type="button">Terminé</button>
+</div></div>
+<div class="sheet" id="confirm"><div class="box"><p id="cmsg" style="margin:0;font-size:19px"></p><div class="row"><button class="pri" id="cyes">Oui</button><button class="sec" id="cno">Annuler</button></div></div></div>
+<div class="sheet" id="menu"><div class="box"><h2 id="mTitle"></h2><button class="sec" id="mOpen">Ouvrir</button><button class="sec" id="mMove">Déplacer les vignettes</button><button class="danger" id="mDel">Supprimer cette classe</button><button class="lnk" id="mNo">Annuler</button></div></div>
+<div class="sheet" id="confirm2"><div class="box"><p id="c2msg" style="margin:0;font-size:19px"></p><div class="row"><button class="pri" id="c2a"></button><button class="sec" id="c2b"></button></div></div></div>
+<div class="sheet" id="io"><div class="box">
+  <h2>Import / Export</h2>
+  <p class="note" style="margin:0">Les fichiers sont lus et fabriqués sur cet appareil. Les noms des élèves et les remarques restent sur cet iPad : ils ne sont ni envoyés sur Internet, ni enregistrés sur votre compte Claude.</p>
+  <button class="pri" id="imp" type="button">Importer un fichier .ods ou .xlsx</button>
+  <input type="file" id="impf" accept=".ods,.xlsx,application/vnd.oasis.opendocument.spreadsheet,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+  <p class="note" style="margin:0">Feuilles par classe et par trimestre (ex. « 6D-T1 », « 6D-T2 ») : les élèves retenus sont ceux du dernier trimestre. L’export reprend votre fichier tel quel, en ajoutant seulement la colonne « Étiquette » et les feuilles « Appli remarques » et « Appli devoirs ».</p>
+  <button class="sec" id="exp" type="button">Exporter</button>
+  <p class="note" id="expN" style="margin:0"></p>
+  <button class="lnk" id="ioNo" type="button">Fermer</button>
+</div></div>
+<div class="sheet" id="nr"><form class="box" id="nrf">
+  <h2>Créer une remarque</h2>
+  <label class="lab">Nom<input type="text" id="nrN" placeholder="ex. Retard" autocomplete="off"></label>
+  <label class="lab">Code<input type="text" id="nrC" placeholder="ex. R" maxlength="6" autocomplete="off"></label>
+  <div class="row"><button type="button" class="chip neg on" id="nrNeg" style="min-height:48px">Négative (rouge)</button><button type="button" class="chip pos" id="nrPos" style="min-height:48px">Positive (verte)</button></div>
+  <p class="warn" id="nrErr" style="margin:0"></p>
+  <div class="row"><button class="pri" type="submit">Créer</button><button class="sec" type="button" id="nrNo">Annuler</button></div>
+</form></div>
+<div class="sheet" id="rmS"><div class="box"><h2 id="rmT"></h2><div id="rmL"></div><button class="pri" id="rmNo" type="button">Fermer</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const TYPES=[{k:'auto',n:"Test d'automatismes",c:'#2f9be0'},{k:'bilan',n:'Bilan de chapitre',c:'#ff5a3c'}];
+const LS='evals-v1';
+let S={classes:[]},view='home',cur=null,moving=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=s=>parse(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const fmtS=s=>parse(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const diff=s=>Math.round((parse(s)-parse(today()))/864e5);
+const rel=s=>{const n=diff(s);return n===0?"aujourd'hui":n===1?'demain':n===-1?'hier':n>0?'dans '+n+' jours':'il y a '+(-n)+' jours'};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)};
+const ask=(m,f)=>{$('cmsg').textContent=m;$('confirm').classList.add('on');$('cyes').onclick=()=>{$('confirm').classList.remove('on');f()};};
+$('mNo').onclick=()=>$('menu').classList.remove('on');
+$('cno').onclick=()=>$('confirm').classList.remove('on');
+
+try{const l=localStorage.getItem(LS);if(l)S=JSON.parse(l)}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function syncNote(){$('sync').textContent='Toutes les données restent sur cet appareil : rien n’est enregistré en ligne.'}
+
+function cls(id){return S.classes.find(c=>c.id===id)}
+function nextOf(c){
+  return TYPES.map(t=>({t,e:c[t.k]})).filter(x=>x.e&&x.e.date);
+}
+function home(){
+  cur=null;view='home';mig();
+  if(!S.classes.length){$('view').innerHTML='<div class="empty"><p style="font-size:20px;margin-top:0">Aucune classe pour l\'instant.</p><button class="pri" id="first">Ajouter mes classes</button> <button class="sec" id="ioB">Import / Export</button></div>';$('first').onclick=openManage;$('ioB').onclick=openIO;return}
+  $('view').innerHTML=(moving?'<div class="bar"><span>Touchez les flèches pour déplacer les classes.</span><button class="pri" id="mvDone">Terminé</button></div>':'<div class="bar"><span class="warn">'+esc(expWarn())+'</span><button class="sec" id="ioB">Import / Export</button></div>')+'<div class="grid'+(moving?' moving':'')+'">'+S.classes.map((c,ci)=>{
+    const rows=TYPES.map(t=>{let e=c[t.k],old=false;
+      const has=e&&(e.date||e.entr||e.etat||String(e.num||'').trim()||(t.k==='bilan'&&String(e.titre||'').trim()));
+      if(!has){e=(c.hist||[]).filter(h=>h.k===t.k).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];old=!!e}else if(e.date&&diff(e.date)<0)old=true;
+      if(!e)return `<div class="r old"><span class="n">${t.k==='auto'?'Auto':'Bilan'}</span></div>`;
+      const AS='<i class="as">à saisir</i>',n=String(e.num||'').trim(),ti=String(e.titre||'').trim();
+      const name=old?esc(nm(t.k,e)):(t.k==='auto'?'Auto ':'Bilan ')+(n?esc(n):AS)+(t.k==='bilan'?' – '+(ti?esc(ti):AS):'');
+      const st=!old&&!e.date&&!e.entr&&e.etat?`<span class="st">${e.etat==='creer'?'à créer':'disponible'}</span>`:'';
+      return `<div class="r${old?' old':''}"><span class="n">${name}</span>${st||`<span><span class="dt">${e.date?esc(fmtS(e.date)):AS}</span> ${e.entr?`<span class="en">(${esc(fmtS(e.entr))})</span>`:(old?'':`<span class="en">(${AS})</span>`)}</span>`}</div>`}).join('');
+    const lv=(String(c.name).match(/^\s*([356])/)||[])[1];
+    const np=((L.c[c.id]||{}).el||[]).reduce((t,e)=>t+((e.att||[]).length),0);
+    return `<button class="cls${lv?' l'+lv:''}" data-id="${esc(c.id)}"><b>${esc(c.name)}${np&&!moving?`<span class="pst" aria-label="${np} remarque${np>1?'s':''} à faire signer">${np}</span>`:''}</b>${moving?`<div class="mv"><span data-mv="-1">◀</span><span data-mv="-c">▲</span><span data-mv="c">▼</span><span data-mv="1">▶</span></div>`:rows}</button>`}).join('')+(moving?'':'<button class="cls add" id="addTile">+ Ajouter une classe</button>')+'</div>';
+  if(moving){$('mvDone').onclick=()=>{moving=false;home()};
+    const g=document.querySelector('.grid'),cols=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length||1,N=S.classes.length;
+    const step=v=>v==='c'?cols:v==='-c'?-cols:+v;
+    document.querySelectorAll('.cls[data-id]').forEach((b,i)=>b.querySelectorAll('[data-mv]').forEach(m=>{const j=i+step(m.dataset.mv);if(j<0||j>=N||(Math.abs(step(m.dataset.mv))===1&&Math.floor(j/cols)!==Math.floor(i/cols)&&false))m.setAttribute('aria-disabled','true')}));
+    document.querySelectorAll('.cls[data-id]').forEach(b=>b.onclick=ev=>{const m=ev.target.closest('[data-mv]');if(!m||m.hasAttribute('aria-disabled'))return;const i=S.classes.findIndex(c=>c.id===b.dataset.id),j=i+step(m.dataset.mv);[S.classes[i],S.classes[j]]=[S.classes[j],S.classes[i]];save();home()});
+    return}
+  $('addTile').onclick=openManage;$('ioB').onclick=openIO;
+  document.querySelectorAll('.cls[data-id]').forEach(b=>{
+    let tm=null,fired=false,x0=0,y0=0;
+    const stop=()=>{clearTimeout(tm);b.classList.remove('press')};
+    b.addEventListener('pointerdown',e=>{fired=false;x0=e.clientX;y0=e.clientY;b.classList.add('press');tm=setTimeout(()=>{fired=true;b.classList.remove('press');menu(b.dataset.id)},550)});
+    b.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>12)stop()});
+    ['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,stop));
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+    b.onclick=()=>{if(fired){fired=false;return}classe(b.dataset.id)};
+  });
+}
+function menu(id){
+  const c=cls(id);if(!c)return;
+  $('mTitle').textContent=c.name;$('menu').classList.add('on');
+  $('mOpen').onclick=()=>{$('menu').classList.remove('on');classe(id)};
+  $('mMove').onclick=()=>{$('menu').classList.remove('on');moving=true;home()};
+  $('mDel').onclick=()=>{$('menu').classList.remove('on');ask('Supprimer définitivement la classe '+c.name+', ses évaluations et son historique ?',()=>{S.classes=S.classes.filter(x=>x!==c);delL(c.id);save();home();toast('Classe supprimée')})};
+}
+function detail(id){
+  const c=cls(id);if(!c)return home();cur=id;view='dev';
+  const F=(lab,inp,x='')=>`<label class="fl ${x}"><span>${lab}</span>${inp}</label>`;
+  $('view').innerHTML='<button class="sec back" id="back">‹ '+esc(c.name)+'</button><h1>Devoirs – '+esc(c.name)+'</h1><div class="evs">'+TYPES.map(t=>{
+    const e=c[t.k]||{};
+    const past=e.date&&diff(e.date)<0;
+    return `<section class="ev ev-${t.k}"><h3>${t.k==='auto'?'Auto':'Bilan'}</h3>
+      ${F('N° :',`<input type="text" class="num" data-k="${t.k}" data-f="num" value="${esc(e.num||'')}" inputmode="numeric" maxlength="2">`,'fn')}
+      ${t.k==='bilan'?F('Titre :',`<input type="text" class="ti" data-k="${t.k}" data-f="titre" value="${esc(e.titre||'')}" placeholder="ex. Les nombres">`):''}
+      <div class="row et"><button class="${e.etat==='creer'?'pri':'sec'}" data-et="${t.k}" data-v="creer">À créer</button><button class="${e.etat==='dispo'?'pri':'sec'}" data-et="${t.k}" data-v="dispo">Disponible</button></div>
+      <div class="dts"><label class="dc"><span>Entraînement</span><input type="date" data-k="${t.k}" data-f="entr" value="${esc(e.entr||'')}"><button class="pri" data-today="${t.k}">Aujourd'hui</button></label>
+      <label class="dc"><span>Test final</span><input type="date" data-k="${t.k}" data-f="date" value="${esc(e.date||'')}"></label></div>
+      ${(e.date||e.entr||e.titre||e.num||e.etat)?`<div class="row">${e.date&&diff(e.date)<=0?`<button class="pri" data-arch="${t.k}">Test fait : ranger dans l'historique</button>`:''}<button class="lnk" data-clear="${t.k}">Effacer</button></div>`:''}
+    </section>`}).join('')+'</div>'+histHtml(c)+'<div class="row" style="margin-top:28px"><button class="danger" id="delCls">Supprimer la classe '+esc(c.name)+'</button></div>';
+  $('back').onclick=()=>classe(id);
+  const set=(k,f,v)=>{c[k]=c[k]||{};c[k][f]=v;save()};
+  document.querySelectorAll('.ev input').forEach(i=>{
+    if(i.type==='text')i.oninput=()=>{if(i.dataset.f==='num')i.value=i.value.replace(/\D/g,'').slice(0,2);set(i.dataset.k,i.dataset.f,i.value)};
+    else i.onchange=()=>{set(i.dataset.k,i.dataset.f,i.value);detail(id)};
+  });
+  document.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{const k=b.dataset.et,cur2=(c[k]||{}).etat;set(k,'etat',cur2===b.dataset.v?'':b.dataset.v);detail(id)});
+  document.querySelectorAll('[data-today]').forEach(b=>b.onclick=()=>{set(b.dataset.today,'entr',today());toast("Entraînement noté aujourd'hui");detail(id)});
+  document.querySelectorAll('[data-arch]').forEach(b=>b.onclick=()=>{const k=b.dataset.arch,e=c[k];c.hist=c.hist||[];c.hist.push({id:uid(),k,num:e.num||'',titre:e.titre||'',date:e.date||'',entr:e.entr||''});c[k]={};save();toast("Rangée dans l'historique");detail(id)});
+  document.querySelectorAll('[data-hdel]').forEach(b=>b.onclick=()=>ask("Retirer cette évaluation de l'historique ?",()=>{c.hist=c.hist.filter(h=>h.id!==b.dataset.hdel);save();detail(id)}));
+  $('delCls').onclick=()=>ask('Supprimer définitivement la classe '+c.name+', ses évaluations et son historique ?',()=>{S.classes=S.classes.filter(x=>x!==c);delL(c.id);save();home();toast('Classe supprimée')});
+  document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>ask('Effacer cette évaluation pour '+c.name+' ?',()=>{c[b.dataset.clear]={};save();detail(id)}));
+}
+function nm(k,e){e=e||{};const n=String(e.num||'').trim(),ti=k==='bilan'?String(e.titre||'').trim():'';return (k==='auto'?'Auto':'Bilan')+(n?' '+n:'')+(ti?(n?' – ':' ')+ti:'')}
+function mig(){(S.classes||[]).forEach(c=>{[c.auto,c.bilan,...(c.hist||[])].forEach((e,i)=>{if(!e||'num' in e||!(e.titre))return;const k=i===0?'auto':i===1?'bilan':e.k;
+  let t=String(e.titre).trim().replace(/^(auto(matismes?)?|bilan)\s*/i,'');const m=t.match(/^(\d{1,2})\s*(?:[-–—:.]\s*)?(.*)$/);
+  if(k==='auto'){e.num=m?m[1]:t;e.titre=''}else{e.num=m?m[1]:'';e.titre=m?m[2]:t}})})}
+function histHtml(c){
+  const h=(c.hist||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return '<section class="hist"><h3>Historique</h3>'+(h.length?h.map(x=>{const t=TYPES.find(t=>t.k===x.k)||TYPES[0];
+    return `<div class="hi"><span class="dot" style="background:${t.c}"></span><span class="t">${esc(nm(x.k,x))}</span><button class="ic" data-hdel="${esc(x.id)}" aria-label="Retirer de l'historique">✕</button><span class="d">${x.date?esc(x.date.slice(8,10)+'/'+x.date.slice(5,7)+'/'+x.date.slice(2,4)):'—'}</span></div>`}).join(''):'<p class="note" style="margin:0">Les évaluations faites viendront se ranger ici.</p>')+'</section>';
+}
+function render(){mig();if(!cur||!cls(cur))return home();view==='dev'?detail(cur):view==='rem'?remarques(cur):view==='syn'?synthese(cur):classe(cur)}
+
+function list(){
+  $('list').innerHTML=S.classes.map((c,i)=>`<div class="li" style="margin-bottom:8px"><input type="text" data-i="${i}" value="${esc(c.name)}" aria-label="Nom de la classe"><button class="ic" data-up="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button class="ic del" data-del="${i}" aria-label="Supprimer">Suppr.</button></div>`).join('')||'<p class="note">Ajoutez votre première classe ci-dessous.</p>';
+  $('list').querySelectorAll('input').forEach(i=>i.oninput=()=>{S.classes[i.dataset.i].name=i.value;save()});
+  $('list').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;[S.classes[i-1],S.classes[i]]=[S.classes[i],S.classes[i-1]];save();list()});
+  $('list').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=S.classes[b.dataset.del];ask('Supprimer définitivement la classe '+c.name+', ses évaluations et son historique ?',()=>{S.classes.splice(b.dataset.del,1);delL(c.id);save();list()})});
+}
+function openManage(){list();$('sheet').classList.add('on')}
+$('close').onclick=()=>{$('sheet').classList.remove('on');S.classes.forEach(c=>c.name=c.name.trim()||'Classe');save();render()};
+$('addf').onsubmit=e=>{e.preventDefault();const v=$('newc').value.trim();if(!v)return;S.classes.push({id:uid(),name:v});$('newc').value='';save();list();$('newc').focus()};
+$('copy').onclick=()=>{const t=JSON.stringify({...S,eleves:L});navigator.clipboard.writeText(t).then(()=>toast('Sauvegarde copiée'),()=>{$('restore').value=t;$('restore').select();toast('Sélectionnez et copiez le texte')})};
+$('doRestore').onclick=()=>{try{const o=JSON.parse($('restore').value);if(!Array.isArray(o.classes))throw 0;ask('Remplacer toutes les données actuelles par cette sauvegarde ?',()=>{if(o.eleves&&o.eleves.c){L=Object.assign({types:L.types,c:{},lastExp:0},o.eleves);saveL()}delete o.eleves;S=o;save();list();render();toast('Sauvegarde restaurée')})}catch(e){toast('Texte de sauvegarde non reconnu')}};
+
+/* ===== Élèves et remarques : stockés uniquement sur cet appareil (jamais dans la base en ligne) ===== */
+const DEFR=[{c:'L',n:'Leçon',neg:1},{c:'Corr',n:'Corrections',neg:1},{c:'B',n:'Bavardages',neg:1},{c:'W/C',n:'Travail / Concentration',neg:1},{c:'M',n:'Matériel',neg:1},{c:'E',n:'Exo non fait',neg:1},{c:'P+',n:'Participation ++',neg:0},{c:'W+',n:'Bon travail classe',neg:0}];
+const LK='eleves-v1';
+let L={types:DEFR.map(t=>({...t})),c:{},lastExp:0},dl=null;
+const RZ={q:'',st:null,rm:null,sel:new Set(),del:false};
+try{const l=localStorage.getItem(LK);if(l){const o=JSON.parse(l);if(o&&o.c)L=Object.assign(L,o)}}catch(e){}
+function saveL(){try{localStorage.setItem(LK,JSON.stringify(L))}catch(e){toast('Enregistrement impossible sur cet appareil')}}
+function delL(id){delete L.c[id];saveL()}
+const LC=id=>(L.c[id]=L.c[id]||{el:[]});
+const typ=code=>L.types.find(t=>t.c===code)||{c:code,n:code,neg:1};
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const chip=code=>`<span class="chip ${typ(code).neg?'neg':'pos'}">${esc(code)}</span>`;
+const dS=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+const dFR=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+function expWarn(){
+  if(!Object.values(L.c).some(d=>d.el&&d.el.length))return '';
+  if(!L.lastExp)return 'Pensez à exporter vos remarques (aucun export pour l’instant).';
+  const n=Math.floor((Date.now()-L.lastExp)/864e5);
+  return n>=7?'Dernier export il y a '+n+' jours : pensez à exporter.':'';
+}
+function fiche(e){return (e.f||[]).map(x=>`<span class="${x.s?'':'ns'}">${esc(x.c)}</span>`).join(', ')||'<span class="none">—</span>'}
+
+/* ----- Page classe ----- */
+function classe(id){
+  const c=cls(id);if(!c)return home();cur=id;view='classe';
+  const D=LC(id),pend=[];D.el.forEach(e=>(e.att||[]).forEach(a=>pend.push({e,a})));
+  $('view').innerHTML=`<button class="sec back" id="back">‹ Toutes les classes</button><h1>${esc(c.name)}</h1>
+  <div class="big2"><button class="pri bigb" id="goR">Remarques</button><button class="sec bigb lo" id="goD">Devoirs</button><button class="sec bigb lo" id="goS">Synthèse élève</button></div>
+  <section class="hist"><h3>Signatures à voir${pend.length?' ('+pend.length+')':''}</h3>${pend.length?pend.map(({e,a},j)=>`<div class="pd"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<span class="d">${esc(dS(a.d))}</span><button class="ok" data-sg="${j}" data-ok="1">Signé</button><button class="ko" data-sg="${j}" data-ok="0">Non signé</button></div>`).join(''):'<p class="note" style="margin:0">Aucune signature en attente.</p>'}</section>
+  <section class="hist"><h3>Fiches élèves</h3>${D.el.length?D.el.map(e=>`<div class="fe"><span class="t">${esc(e.nom)}</span><span>${fiche(e)}</span><button class="ic" data-edel="${esc(e.id)}" aria-label="Supprimer une remarque de ${esc(e.nom)}">✕</button></div>`).join(''):'<p class="note">Aucun élève pour l’instant. Importez le fichier avec le bouton « Import / Export » de l’accueil</p>'}</section>`;
+  $('back').onclick=home;
+  $('goD').onclick=()=>detail(id);
+  $('goS').onclick=()=>{SY.q='';SY.st=null;synthese(id)};
+  $('goR').onclick=()=>{rzReset();remarques(id)};
+  document.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{
+    const P=pend[+b.dataset.sg],ok=b.dataset.ok;if(!P)return;const e=P.e;
+    const i=(e.att||[]).indexOf(P.a);if(i<0)return;const a=e.att.splice(i,1)[0];
+    (e.f=e.f||[]).push({c:a.c,d:a.d||'',s:ok==='1'});saveL();classe(id);toast(ok==='1'?'Signé : archivé':'Non signé : archivé en rouge')});
+  document.querySelectorAll('[data-edel]').forEach(b=>b.onclick=()=>rmSheet(id,b.dataset.edel));
+}
+function rmSheet(id,eid){
+  const D=LC(id),e=D.el.find(x=>x.id===eid);if(!e)return;
+  const it=[...(e.att||[]).map((a,i)=>({a,k:'att',i,lab:'à faire signer'})),...(e.f||[]).map((a,i)=>({a,k:'f',i,lab:a.s?'signée':'non signée'}))];
+  $('rmT').textContent='Remarques de '+e.nom;
+  $('rmL').innerHTML=it.length?it.map((x,j)=>`<div class="td">${chip(x.a.c)}<span class="t">${esc(x.lab)}${x.a.d?' · '+esc(dS(x.a.d)):''}</span><button class="danger" data-rx="${j}">Supprimer</button></div>`).join(''):'<p class="note">Aucune remarque pour cet élève.</p>';
+  $('rmL').querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{const x=it[+b.dataset.rx];$('rmS').classList.remove('on');
+    ask('Supprimer la remarque '+x.a.c+' ('+x.lab+') de '+e.nom+' ?',()=>{e[x.k].splice(x.i,1);saveL();classe(id);toast('Remarque supprimée')})});
+  $('rmS').classList.add('on');
+}
+/* ----- Page Remarques ----- */
+function rzReset(){RZ.q='';RZ.st=null;RZ.rm=null;RZ.sel=new Set();RZ.del=false}
+function remarques(id){
+  const c=cls(id);if(!c)return home();cur=id;view='rem';
+  $('view').innerHTML=`<button class="sec back" id="back">‹ ${esc(c.name)}</button><h1>Remarques – ${esc(c.name)}</h1>
+  <input type="text" id="q" placeholder="Prénom de l'élève" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-top:14px">
+  <div id="rz"></div>
+  <div id="chips" class="chips"></div>
+  <div class="row"><button class="sec" id="newR">Créer remarque</button><button class="sec" id="delR">Supprimer remarque</button></div>
+  <div id="today"></div>`;
+  $('back').onclick=()=>{rzReset();classe(id)};
+  $('q').value=RZ.q;
+  $('q').oninput=()=>{RZ.q=$('q').value;RZ.st=null;drawRZ()};
+  $('newR').onclick=openNewR;
+  $('delR').onclick=()=>{RZ.del=!RZ.del;RZ.rm=null;RZ.st=null;drawChips();drawRZ()};
+  drawChips();drawRZ();drawToday();
+}
+function drawChips(){
+  const box=$('chips');if(!box)return;
+  box.classList.toggle('del',RZ.del);
+  $('delR').textContent=RZ.del?'Terminer la suppression':'Supprimer remarque';
+  box.innerHTML=L.types.map((t,i)=>`<button class="chip ${t.neg?'neg':'pos'}${RZ.rm===t.c?' on':''}" data-r="${i}"><b>${RZ.del?'✕ ':''}${esc(t.c)}</b><small>${esc(t.n)}</small></button>`).join('');
+  box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+    const t=L.types[+b.dataset.r];if(!t)return;
+    if(RZ.del)return ask('Supprimer la remarque « '+t.n+' » ('+t.c+') ? Les remarques déjà données restent dans les fiches.',()=>{L.types=L.types.filter(x=>x!==t);saveL();drawChips()});
+    if(RZ.st)return assign([RZ.st],t.c);
+    RZ.rm=RZ.rm===t.c?null:t.c;RZ.sel=new Set();drawChips();drawRZ();
+  });
+}
+function drawRZ(){
+  const box=$('rz');if(!box)return;
+  const D=LC(cur),q=norm(RZ.q),m=q?D.el.filter(e=>norm(e.nom).includes(q)):D.el;
+  const stBtns=(attr,sel)=>`<div class="sts">${m.map(e=>`<button class="stb${sel&&sel.has(e.id)?' on':''}" ${attr}="${esc(e.id)}">${esc(e.nom)}</button>`).join('')}</div>`;
+  let h;
+  if(!D.el.length)h='<p class="note">Aucun élève dans cette classe : importez la liste depuis l’accueil (Import / Export) ou ajoutez-les sur la page de la classe.</p>';
+  else if(RZ.del)h='<p class="lab2">Touchez la remarque à supprimer.</p>';
+  else if(RZ.rm){const n=RZ.sel.size;
+    h=`<p class="lab2">${chip(RZ.rm)} Touchez les élèves concernés${q?' (filtrés)':''}</p>${m.length?stBtns('data-s',RZ.sel):'<p class="note">Aucun élève ne correspond.</p>'}
+    <div class="row"><button class="pri" id="val"${n?'':' disabled'}>Valider pour ${n} élève${n>1?'s':''}</button><button class="sec" id="ann">Annuler</button></div>`}
+  else if(RZ.st){const e=D.el.find(x=>x.id===RZ.st);
+    h=`<p class="lab2">Élève : <b>${esc(e?e.nom:'')}</b>. Touchez une remarque ci-dessous.</p><button class="lnk" id="chg">Changer d’élève</button>`}
+  else if(q)h=m.length?stBtns('data-p'):'<p class="note">Aucun élève ne contient « '+esc(RZ.q)+' ».</p>';
+  else h='<p class="note">Tapez quelques lettres d’un prénom, ou touchez d’abord une remarque pour la donner à plusieurs élèves.</p>';
+  box.innerHTML=h;
+  box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=b.dataset.s;RZ.sel.has(i)?RZ.sel.delete(i):RZ.sel.add(i);drawRZ()});
+  box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{RZ.st=b.dataset.p;drawRZ();$('q').blur()});
+  if($('val'))$('val').onclick=()=>assign([...RZ.sel],RZ.rm);
+  if($('ann'))$('ann').onclick=()=>{RZ.rm=null;RZ.sel=new Set();drawChips();drawRZ()};
+  if($('chg'))$('chg').onclick=()=>{RZ.st=null;drawRZ();$('q').focus()};
+}
+function assign(ids,code){
+  const D=LC(cur),d=today(),names=[];
+  ids.forEach(i=>{const e=D.el.find(x=>x.id===i);if(!e)return;(e.att=e.att||[]).push({id:uid(),c:code,d});names.push(e.nom)});
+  if(!names.length)return;
+  saveL();toast(code+' : '+(names.length>2?names.length+' élèves':names.join(', ')));
+  RZ.q='';RZ.st=null;RZ.rm=null;RZ.sel=new Set();$('q').value='';drawChips();drawRZ();drawToday();
+}
+function drawToday(){
+  const box=$('today');if(!box)return;
+  const D=LC(cur),t=today(),it=[];D.el.forEach(e=>(e.att||[]).forEach(a=>{if(a.d===t)it.push({e,a})}));
+  box.innerHTML=it.length?`<section class="hist"><h3>Remarques données aujourd’hui (${it.length})</h3>${it.map(({e,a})=>`<div class="td"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<button class="ic" data-un="${it.indexOf(it.find(x=>x.a===a))}" aria-label="Annuler cette remarque">✕</button></div>`).join('')}</section>`:'';
+  box.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const P=it[+b.dataset.un];if(!P)return;const e=P.e;
+    e.att=(e.att||[]).filter(a=>a!==P.a);saveL();drawToday();toast('Remarque annulée')});
+}
+let nrNeg=1;
+function openNewR(){$('nrN').value='';$('nrC').value='';$('nrErr').textContent='';setNeg(1);$('nr').classList.add('on');setTimeout(()=>$('nrN').focus(),50)}
+function setNeg(v){nrNeg=v;$('nrNeg').classList.toggle('on',!!v);$('nrPos').classList.toggle('on',!v)}
+$('nrNeg').onclick=()=>setNeg(1);$('nrPos').onclick=()=>setNeg(0);
+$('nrNo').onclick=()=>$('nr').classList.remove('on');
+$('nrf').onsubmit=e=>{e.preventDefault();const n=$('nrN').value.trim(),c=$('nrC').value.trim();
+  if(!n||!c)return $('nrErr').textContent='Indiquez un nom et un code.';
+  if(/[,;*]/.test(c))return $('nrErr').textContent='Le code ne peut pas contenir de virgule, de point-virgule ni d’étoile.';
+  if(L.types.some(t=>norm(t.c)===norm(c)))return $('nrErr').textContent='Ce code existe déjà.';
+  L.types.push({c,n,neg:nrNeg});saveL();$('nr').classList.remove('on');drawChips();toast('Remarque « '+n+' » créée')};
+
+/* ----- Import / Export du fichier de notes (traité uniquement sur cet appareil) ----- */
+const T_NS='urn:oasis:names:tc:opendocument:xmlns:table:1.0',O_NS='urn:oasis:names:tc:opendocument:xmlns:office:1.0',X_NS='urn:oasis:names:tc:opendocument:xmlns:text:1.0',ST_NS='urn:oasis:names:tc:opendocument:xmlns:style:1.0',FO_NS='urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0',CX_NS='urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0';
+const SH_REM='Appli remarques',SH_DEV='Appli devoirs';
+let FILE=null,SYN={};
+/* stockage local (IndexedDB) du fichier importé et de la synthèse */
+const idb=()=>new Promise((ok,ko)=>{try{const r=indexedDB.open('appli-notes',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});
+async function idbGet(k){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined)})}catch(e){return undefined}}
+async function idbSet(k,v){try{const d=await idb();await new Promise((ok,ko)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=()=>ko(t.error)});return true}catch(e){return false}}
+const schoolYear=()=>{const d=new Date(),y=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1;return String(y%100).padStart(2,'0')+String((y+1)%100).padStart(2,'0')};
+const baseName=()=>FILE&&FILE.base?FILE.base:'notes_'+schoolYear();
+const ck=s=>norm(s).replace(/[^a-z0-9]/g,'').replace(/^(\d)e(?=[a-z])/,'$1');
+const skey=(nom,pre)=>norm(nom)+'|'+norm(pre);
+const isErr=v=>/^(err\s*:|#)/i.test(String(v||'').trim());
+const val=v=>{v=String(v??'').trim();return isErr(v)?'':v};
+const isDateLbl=v=>/^\d{1,2}\/\d{1,2}/.test(String(v||'').trim());
+
+function openIO(){
+  $('imp').textContent='Importer le fichier '+baseName()+'.ods ou .xlsx';
+  $('expN').textContent=(FILE?'Fichier en mémoire : '+FILE.name+(FILE.at?' (importé le '+new Date(FILE.at).toLocaleDateString('fr-FR')+')':'')+'. ':'Aucun fichier importé pour l’instant. ')+(L.lastExp?'Dernier export : '+new Date(L.lastExp).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})+'.':'');
+  $('exp').textContent='Exporter '+baseName()+'_'+today()+'.ods';
+  $('exp').disabled=!(FILE&&FILE.ods);$('exp').onclick=expClick;
+  $('io').classList.add('on');
+}
+$('ioNo').onclick=()=>$('io').classList.remove('on');
+$('imp').onclick=()=>$('impf').click();
+const ask2=(m,a,b,fa,fb)=>{$('c2msg').textContent=m;$('c2a').textContent=a;$('c2b').textContent=b;$('confirm2').classList.add('on');
+  $('c2a').onclick=()=>{$('confirm2').classList.remove('on');fa()};$('c2b').onclick=()=>{$('confirm2').classList.remove('on');fb()}};
+$('impf').onchange=async()=>{
+  const f=$('impf').files[0];$('impf').value='';if(!f)return;
+  try{
+    const buf=await f.arrayBuffer(),z=await unzip(buf.slice(0));let sheets,ods=false;
+    if(z.names.includes('content.xml')){sheets=readOds(await z.text('content.xml'));ods=true}
+    else if(z.names.includes('xl/workbook.xml'))sheets=await readXlsx(z);
+    else throw new Error('format');
+    const plan=planImport(sheets);
+    if(!plan.cls.length)return toast('Aucune feuille de classe (ex. « 6B-T1 ») trouvée');
+    $('io').classList.remove('on');
+    const go=keepDev=>applyImport(plan,keepDev,{name:f.name,base:f.name.replace(/\.(ods|xlsx)$/i,'').replace(/_\d{4}-\d{2}-\d{2}$/,''),ods,bytes:ods?buf:null,at:Date.now()});
+    ask('Importer '+f.name+' : '+plan.cls.map(p=>p.name+' ('+p.el.length+' élèves, '+p.trims.map(t=>'T'+t).join('-')+')').join(', ')+' ? Les listes d’élèves seront celles du dernier trimestre de chaque classe.',()=>{
+      if(plan.dev)return go(false);
+      ask2('Ce fichier ne contient pas de devoirs (bilans et automatismes). Que faire des devoirs enregistrés sur cet appareil ?','Les conserver','Les effacer',()=>go(true),()=>go(false));
+    });
+  }catch(e){toast(e&&e.message==='old'?'Mettez l’iPad à jour pour importer ce fichier':'Fichier non reconnu (.ods ou .xlsx attendu)')}
+};
+function toISO(v){
+  v=String(v??'').trim();if(!v)return '';let m;
+  if(m=v.match(/^(\d{4})-(\d{2})-(\d{2})/))return m[1]+'-'+m[2]+'-'+m[3];
+  if(m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/)){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+pad(m[2])+'-'+pad(m[1])}
+  return '';
+}
+/* lecture d'une feuille trimestre : élèves + synthèse */
+function synthSheet(rows,trim){
+  const r1=rows[0]||[],r2=rows[1]||[],r3=rows[2]||[],n=Math.max(r1.length,r2.length,r3.length);
+  const find=(row,re,from=0)=>{for(let i=from;i<n;i++)if(re.test(norm(row[i])))return i;return -1};
+  const pk=find(r1,/plickers/),au=find(r1,/^automatismes/);
+  let mo=find(r2,/moyennes? trim/);if(mo<0)mo=find(r1,/moyennes? trim/);
+  const bilEnd=pk>=0?pk:au>=0?au:mo>=0?mo:n,autEnd=mo>=0?mo:n;
+  const comLab=i=>{const l=norm([r2[i],r3[i]].filter(Boolean).join(' '));return /claude/.test(l)?'Claude':/perso/.test(l)?'Perso':/remarque/.test(l)?'Remarques':/observ/.test(l)?'Observation':/saisi/.test(l)&&!/^n|^\d/.test(norm(r2[i]))?'Commentaire':''};
+  const groups=(a,b,isStart,title)=>{const g=[];for(let i=a;i<b;i++)if(isStart(i))g.push({i,t:title(i)});return g.map((x,k)=>({...x,end:k+1<g.length?g[k+1].i:b}))};
+  const bil=groups(4,bilEnd,i=>String(r1[i]||'').trim()!=='',i=>String(r1[i]).trim());
+  const aut=au>=0?groups(au,autEnd,i=>/^(n°\s*)?\d+/.test(norm(r2[i])),i=>{const d=String(r3[i]||'').trim().replace(/[.,]$/,'');return 'Auto '+norm(r2[i]).match(/\d+/)[0]+(isDateLbl(d)?' ('+d+')':'')}):[];
+  const plc=[];if(pk>=0)for(let i=pk;i<(au>=0?au:mo>=0?mo:n);i++){const d=isDateLbl(r3[i])?r3[i]:isDateLbl(r2[i])?r2[i]:'';if(d)plc.push({i,d:String(d).trim().replace(/[.,]$/,'')})}
+  let mc=-1;if(mo>=0)for(let i=mo;i<Math.min(n,mo+4);i++)if(norm(r3[i])==='t'+trim)mc=i;
+  const el=[],syn={};
+  rows.forEach((r,ri)=>{
+    if(ri<3||!r)return;const nom=String(r[1]||'').trim(),pre=String(r[2]||'').trim();if(!nom||!pre)return;
+    const k=skey(nom,pre);el.push({k,nom,pre,row:ri});
+    const grp=g=>g.map(x=>{const com=[];for(let i=x.i+1;i<x.end;i++){const l=comLab(i),v=val(r[i]);if(l&&v)com.push([l,v])}return{t:x.t,note:val(r[x.i]),com}}).filter(x=>x.note||x.com.length);
+    syn[k]={moy:mc>=0?val(r[mc]):'',bil:grp(bil),aut:grp(aut),pl:plc.map(p=>[p.d,val(r[p.i])]).filter(p=>p[1])};
+  });
+  return{el,syn};
+}
+function planImport(sheets){
+  const by={},plan={cls:[],rem:null,dev:null,types:[]};
+  for(const s of sheets){
+    const m=s.name.trim().match(/^(.+?)\s*-\s*T\s*([123])$/i);
+    if(m){const k=ck(m[1]);(by[k]=by[k]||{pref:m[1].trim(),t:{}}).t[m[2]]=s;continue}
+    if(norm(s.name)===norm(SH_REM))plan.rem=s.rows;
+    if(norm(s.name)===norm(SH_DEV))plan.dev=s.rows;
+  }
+  for(const k in by){
+    const c=by[k],trims=Object.keys(c.t).sort(),last=c.t[trims[trims.length-1]];
+    const head=String((last.rows[0]||[])[0]||'').trim(),name=(head.match(/^(.*?)\s*\(/)||[])[1]||head.replace(/\s*T[123]\s*$/,'')||c.pref;
+    const syn={};trims.forEach(t=>{syn[t]=synthSheet(c.t[t].rows,t).syn});
+    const el=synthSheet(last.rows,trims[trims.length-1]).el;
+    plan.cls.push({k,name:name.trim()||c.pref,trims,el,syn});
+  }
+  return plan;
+}
+function dispNames(el){
+  const cnt={};el.forEach(e=>{const p=norm(e.pre);cnt[p]=(cnt[p]||0)+1});
+  return el.map(e=>cnt[norm(e.pre)]>1?e.pre+' '+e.nom.split(/[\s-]+/).filter(Boolean).map(p=>p[0].toUpperCase()+'.').join(''):e.pre);
+}
+async function applyImport(plan,keepDev,file){
+  const remBy={};
+  if(plan.rem){
+    plan.rem.slice(1).forEach(r=>{const c=ck(r[0]),k=skey(r[1],r[2]),code=String(r[3]||'').trim();if(!c||!code)return;
+      const o=(remBy[c+'#'+k]=remBy[c+'#'+k]||{f:[],att:[]}),et=norm(r[5]),d=toISO(r[4]);
+      if(/signer|attente/.test(et))o.att.push({id:uid(),c:code,d});else o.f.push({c:code,d,s:!/non/.test(et)})});
+    plan.rem.slice(1).forEach(r=>{const c=String(r[8]||'').trim();if(c&&!/[,;*]/.test(c)){const t={c,n:String(r[9]||'').trim()||c,neg:/pos|vert/.test(norm(r[10]))?0:1};const o=L.types.find(x=>x.c===c);o?Object.assign(o,t):L.types.push(t)}});
+  }
+  for(const p of plan.cls){
+    let c=S.classes.find(x=>ck(x.name)===p.k);
+    if(!c){c={id:uid(),name:p.name};S.classes.push(c)}
+    const D=LC(c.id),old=D.el,names=dispNames(p.el);
+    D.el=p.el.map((e,i)=>{const o=old.find(x=>x.id===e.k)||old.find(x=>!x.key&&norm(x.nom)===norm(names[i])),r=remBy[p.k+'#'+e.k];
+      const ens=a=>{a.forEach(x=>{if(!L.types.some(t=>t.c===x.c))L.types.push({c:x.c,n:x.c,neg:1})});return a};
+      return{id:e.k,key:e.k,nom:names[i],last:e.nom,pre:e.pre,f:r?ens(r.f):(o?o.f||[]:[]),att:r?ens(r.att):(o?o.att||[]:[])}});
+    SYN[c.id]=p.syn;
+    if(plan.dev||!keepDev){c.hist=[];c.auto={};c.bilan={}}
+  }
+  if(plan.dev)plan.dev.slice(1).forEach(r=>{
+    const c=S.classes.find(x=>ck(x.name)===ck(r[0]));if(!c)return;
+    const k=/auto/.test(norm(r[1]))?'auto':/bilan/.test(norm(r[1]))?'bilan':null;if(!k)return;
+    const e={num:String(r[3]||'').trim(),titre:String(r[4]||'').trim(),etat:/creer/.test(norm(r[5]))?'creer':/dispo/.test(norm(r[5]))?'dispo':'',entr:toISO(r[6]),date:toISO(r[7])};
+    if(/cours/.test(norm(r[2])))c[k]=e;else (c.hist=c.hist||[]).push({id:uid(),k,num:e.num,titre:e.titre,date:e.date,entr:e.entr});
+  });
+  FILE={name:file.name,base:file.base,ods:file.ods,at:file.at};
+  saveL();save();
+  const ok=await idbSet('syn',SYN)&&(!file.ods||await idbSet('file',{...FILE,bytes:file.bytes}));
+  if(!file.ods)await idbSet('file',FILE);
+  render();toast(ok?'Import terminé':'Import fait, mais le fichier n’a pas pu être gardé sur l’appareil');
+}
+/* export : on repart du fichier importé, on ne change que la colonne Étiquette et les deux feuilles de l'appli */
+const etiq=e=>[...(e.f||[]).map(x=>({t:x.c+(x.s?'':'*'),red:!x.s})),...(e.att||[]).map(a=>({t:a.c+' (à signer)'}))];
+function cellsOf(row){return[...row.children].filter(c=>c.namespaceURI===T_NS&&(c.localName==='table-cell'||c.localName==='covered-table-cell'))}
+function rowsOf(t){return[...t.getElementsByTagNameNS(T_NS,'table-row')]}
+function splitAt(el,attr,idx){ // el repeated n fois ; isole la répétition idx (0-based) et la renvoie
+  const n=+(el.getAttributeNS(T_NS,attr)||1);if(n<=1)return el;
+  const mk=k=>{const c=el.cloneNode(true);k>1?c.setAttributeNS(T_NS,'table:'+attr,String(k)):c.removeAttributeNS(T_NS,attr);return c};
+  const p=el.parentNode;
+  if(idx>0)p.insertBefore(mk(idx),el);
+  const mid=mk(1);p.insertBefore(mid,el);
+  if(n-idx-1>0)p.insertBefore(mk(n-idx-1),el);
+  p.removeChild(el);return mid;
+}
+function rowAt(t,ri){let i=0;for(const r of rowsOf(t)){const n=+(r.getAttributeNS(T_NS,'number-rows-repeated')||1);if(ri<i+n)return splitAt(r,'number-rows-repeated',ri-i);i+=n}
+  const doc=t.ownerDocument;let last=null;while(i<=ri){last=doc.createElementNS(T_NS,'table:table-row');last.appendChild(doc.createElementNS(T_NS,'table:table-cell'));t.appendChild(last);i++}return last}
+function cellAt(row,ci){let i=0;for(const c of cellsOf(row)){const n=+(c.getAttributeNS(T_NS,'number-columns-repeated')||1);if(ci<i+n)return splitAt(c,'number-columns-repeated',ci-i);i+=n}
+  const doc=row.ownerDocument;let last=null;while(i<=ci){last=doc.createElementNS(T_NS,'table:table-cell');row.appendChild(last);i++}return last}
+function setCell(c,runs){
+  const doc=c.ownerDocument;
+  [...c.attributes].map(a=>a).forEach(a=>{if(!/style-name|number-columns-repeated/.test(a.localName))c.removeAttributeNode(a)});
+  while(c.firstChild)c.removeChild(c.firstChild);
+  if(c.localName==='covered-table-cell')return;
+  if(typeof runs==='string')runs=runs?[{t:runs}]:[];
+  if(!runs.length)return;
+  c.setAttributeNS(O_NS,'office:value-type','string');c.setAttributeNS(CX_NS,'calcext:value-type','string');
+  const p=doc.createElementNS(X_NS,'text:p');
+  runs.forEach(r=>{if(r.red){const s=doc.createElementNS(X_NS,'text:span');s.setAttributeNS(X_NS,'text:style-name','TAppRouge');s.textContent=r.t;p.appendChild(s)}else p.appendChild(doc.createTextNode(r.t))});
+  c.appendChild(p);
+}
+function newTable(doc,name,rows){
+  const t=doc.createElementNS(T_NS,'table:table');t.setAttributeNS(T_NS,'table:name',name);
+  const col=doc.createElementNS(T_NS,'table:table-column');col.setAttributeNS(T_NS,'table:number-columns-repeated',String(Math.max(1,...rows.map(r=>r.length))));t.appendChild(col);
+  rows.forEach(r=>{const tr=doc.createElementNS(T_NS,'table:table-row');(r.length?r:['']).forEach(v=>{const c=doc.createElementNS(T_NS,'table:table-cell');setCell(c,typeof v==='object'?v:String(v??''));tr.appendChild(c)});t.appendChild(tr)});
+  return t;
+}
+async function buildOds(){
+  const st=await idbGet('file');if(!st||!st.bytes)throw new Error('nofile');
+  const z=await unzip(st.bytes.slice(0)),xml=await z.text('content.xml'),doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw new Error('xml');
+  const sheets=readOdsDoc(doc),tables=[...doc.getElementsByTagNameNS(T_NS,'table')].filter(t=>t.parentNode.localName==='spreadsheet');
+  // style rouge pour les étiquettes non signées
+  const as=doc.getElementsByTagNameNS(O_NS,'automatic-styles')[0];
+  if(as&&![...as.children].some(s=>s.getAttributeNS(ST_NS,'name')==='TAppRouge')){const s=doc.createElementNS(ST_NS,'style:style');s.setAttributeNS(ST_NS,'style:name','TAppRouge');s.setAttributeNS(ST_NS,'style:family','text');const tp=doc.createElementNS(ST_NS,'style:text-properties');tp.setAttributeNS(FO_NS,'fo:color','#d0021b');tp.setAttributeNS(FO_NS,'fo:font-weight','bold');s.appendChild(tp);as.appendChild(s)}
+  // colonne Étiquette dans le dernier trimestre de chaque classe
+  const by={};sheets.forEach((s,i)=>{const m=s.name.trim().match(/^(.+?)\s*-\s*T\s*([123])$/i);if(m){const k=ck(m[1]);if(!by[k]||by[k].t<m[2])by[k]={t:m[2],i}}});
+  for(const c of S.classes){
+    const b=by[ck(c.name)];if(!b)continue;const s=sheets[b.i],t=tables[b.i],D=L.c[c.id];if(!t||!D)continue;
+    let col=-1;for(let r=0;r<3&&col<0;r++)(s.rows[r]||[]).forEach((v,i)=>{if(col<0&&/^etiquettes?$/.test(norm(v)))col=i});
+    let hr=2;
+    if(col<0){let mx=0;s.rows.forEach(r=>{if(r)r.forEach((v,i)=>{if(v&&i>mx)mx=i})});col=mx+1}
+    else for(let r=0;r<3;r++)if(/^etiquettes?$/.test(norm((s.rows[r]||[])[col])))hr=r;
+    setCell(cellAt(rowAt(t,hr),col),[{t:'Étiquette'}]);
+    const rowsBy={};s.rows.forEach((r,ri)=>{if(ri>=3&&r&&r[1]&&r[2])rowsBy[skey(r[1],r[2])]=ri});
+    for(const k in rowsBy){const e=D.el.find(x=>x.id===k);setCell(cellAt(rowAt(t,rowsBy[k]),col),e?etiq(e):[])}
+  }
+  // feuilles de l'appli (remplacées à chaque export)
+  tables.filter(t=>[SH_REM,SH_DEV].map(norm).includes(norm(t.getAttributeNS(T_NS,'name')))).forEach(t=>t.parentNode.removeChild(t));
+  const rem=[['Classe','Nom','Prénom','Code','Date','État','','','Code','Remarque','Type']];
+  S.classes.forEach(c=>((L.c[c.id]||{}).el||[]).forEach(e=>{
+    const nom=e.last||'',pre=e.pre||e.nom;
+    (e.f||[]).forEach(x=>rem.push([c.name,nom,pre,x.c,dFR(x.d),x.s?'signé':'non signé']));
+    (e.att||[]).forEach(a=>rem.push([c.name,nom,pre,a.c,dFR(a.d),'à signer']));
+  }));
+  L.types.forEach((t,i)=>{const r=rem[i+1]||(rem[i+1]=['','','','','','']);while(r.length<8)r.push('');r[8]=t.c;r[9]=t.n;r[10]=t.neg?'négative':'positive'});
+  const dev=[['Classe','Devoir','Statut','N°','Titre','État','Entraînement','Test']];
+  S.classes.forEach(c=>{
+    TYPES.forEach(t=>{const e=c[t.k];if(e&&(e.date||e.entr||e.etat||String(e.num||'').trim()||String(e.titre||'').trim()))dev.push([c.name,t.k==='auto'?'Auto':'Bilan','en cours',String(e.num||''),String(e.titre||''),e.etat==='creer'?'à créer':e.etat==='dispo'?'disponible':'',dFR(e.entr),dFR(e.date)])});
+    (c.hist||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(e=>dev.push([c.name,e.k==='auto'?'Auto':'Bilan','fait',String(e.num||''),String(e.titre||''),'',dFR(e.entr),dFR(e.date)]));
+  });
+  const sp=doc.getElementsByTagNameNS(O_NS,'spreadsheet')[0],lastT=[...sp.children].filter(x=>x.localName==='table').pop();
+  const ref=lastT?lastT.nextSibling:null;
+  sp.insertBefore(newTable(doc,SH_REM,rem),ref);sp.insertBefore(newTable(doc,SH_DEV,dev),ref);
+  let out=new XMLSerializer().serializeToString(doc);if(!/^<\?xml/.test(out))out='<?xml version="1.0" encoding="UTF-8"?>\n'+out;
+  const files=[];for(const n of z.names){if(n==='content.xml')files.push({name:n,data:new TextEncoder().encode(out)});else files.push({name:n,data:await z.bytes(n)})}
+  files.sort((a,b)=>(b.name==='mimetype')-(a.name==='mimetype'));
+  return zip(files);
+}
+const expClick=async()=>{
+  const name=baseName()+'_'+today()+'.ods';let blob;
+  try{blob=await buildOds()}catch(e){console.error('export',e);return toast(e&&e.message==='nofile'?'Importez d’abord votre fichier .ods':'Export impossible')}
+  const done=async()=>{L.lastExp=Date.now();saveL();const bytes=await blob.arrayBuffer();await idbSet('file',{...FILE,name,bytes});FILE={...FILE,name};openIO();if(view==='home')home();toast('Fichier exporté : '+name)};
+  if(dl){
+    dl.save({filename:name,data:blob}).then(done,e=>{if(e&&e.code==='declined')return;toast(e&&e.code==='rejected_extension'?'Le format .ods ne peut pas être téléchargé depuis claude.ai':'Export impossible pour le moment')});
+  }else{
+    const file=new File([blob],name,{type:'application/vnd.oasis.opendocument.spreadsheet'});
+    $('expN').textContent='Fichier prêt : '+name+'. Touchez « Enregistrer » puis choisissez « Enregistrer dans Fichiers ».';
+    $('exp').textContent='Enregistrer '+name;
+    $('exp').onclick=()=>{
+      $('exp').onclick=expClick;
+      if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:name}).then(done,e=>{if(e&&e.name==='AbortError')return openIO();dlA()});
+      else dlA();
+    };
+    const dlA=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);done()};
+  }
+};
+
+$('exp').onclick=expClick;
+/* ----- Page Synthèse élève ----- */
+const SY={q:'',st:null,t:null};
+function synthese(id){
+  const c=cls(id);if(!c)return home();cur=id;view='syn';
+  const D=LC(id),sy=SYN[id]||{},trims=Object.keys(sy).sort();
+  if(!SY.t||!trims.includes(SY.t))SY.t=trims[trims.length-1]||null;
+  $('view').innerHTML=`<div class="row"><button class="sec back" id="back">‹ Accueil</button>${SY.st?'<button class="sec back" id="chg">‹ Changer d’élève</button>':''}</div><h1>Synthèse – ${esc(c.name)}</h1>
+  ${SY.st?'':`<input type="text" id="sq" placeholder="Prénom de l'élève" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-top:14px">`}
+  <div class="row tri">${['1','2','3'].filter(t=>trims.includes(t)).map(t=>`<button class="${SY.t===t?'pri':'sec'}" data-t="${t}">T${t}</button>`).join('')||'<p class="note">Aucune note : importez votre fichier de notes depuis l’accueil.</p>'}</div>
+  <div id="sres"></div>`;
+  $('back').onclick=()=>{SY.q='';SY.st=null;home()};
+  if($('chg'))$('chg').onclick=()=>{SY.st=null;synthese(id);$('sq').focus()};
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{SY.t=b.dataset.t;synthese(id)});
+  if($('sq')){$('sq').value=SY.q;$('sq').oninput=()=>{SY.q=$('sq').value;drawSres(id)}}
+  drawSres(id);
+}
+function drawSres(id){
+  const D=LC(id),box=$('sres');if(!box)return;
+  if(!SY.st){
+    const q=norm(SY.q),m=q?D.el.filter(e=>norm(e.nom).includes(q)):[];
+    box.innerHTML=q?(m.length?`<div class="sts">${m.map(e=>`<button class="stb" data-p="${esc(e.id)}">${esc(e.nom)}</button>`).join('')}</div>`:'<p class="note">Aucun élève ne contient « '+esc(SY.q)+' ».</p>'):'<p class="note">Tapez quelques lettres du prénom.</p>';
+    box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{SY.st=b.dataset.p;synthese(id)});return;
+  }
+  const e=D.el.find(x=>x.id===SY.st);if(!e){SY.st=null;return drawSres(id)}
+  const s=((SYN[id]||{})[SY.t]||{})[e.id];
+  const blk=(h,a)=>`<section class="hist"><h3>${h}</h3>${a.length?a.map(x=>`<div class="sy"><div class="syh"><span class="t">${esc(x.t)}</span><span class="nt">${esc(x.note||'—')}</span></div>${x.com.map(([l,v])=>`<div class="syc"><b>${esc(l)} :</b> ${esc(v)}</div>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Rien pour ce trimestre.</p>'}</section>`;
+  box.innerHTML=`<div class="syn-top"><span class="big">${esc(e.nom)}${e.last?' <small class="note">'+esc(e.last)+'</small>':''}</span><span class="moy"><small>Moyenne T${esc(SY.t||'')}</small>${esc(s&&s.moy||'—')}</span></div>
+  <div class="note" style="margin-top:6px">Étiquettes : ${fiche(e)}${(e.att||[]).length?' · à signer : '+(e.att||[]).map(a=>esc(a.c)).join(', '):''}</div>
+  ${s?blk('Bilans',s.bil)+blk('Automatismes',s.aut)+`<section class="hist"><h3>Plickers</h3>${s.pl.length?'<div class="row">'+s.pl.map(([d,v])=>`<span class="tag">${esc(d)} : <b>${esc(v)}</b></span>`).join('')+'</div>':'<p class="note" style="margin:0">Aucune note Plickers.</p>'}</section>`:'<p class="note">Pas de notes pour cet élève ce trimestre.</p>'}`;
+}
+
+/* ----- Fichiers zip / xlsx / ods, traités localement ----- */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=-1;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0};
+function zip(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),d=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cd.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length;
+  }
+  const size=cd.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.oasis.opendocument.spreadsheet'});
+}
+async function unzip(buf){
+  const u=new Uint8Array(buf),v=new DataView(buf),dec=new TextDecoder();let e=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-65557);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('zip');
+  const n=v.getUint16(e+10,true),out={},order=[];let p=v.getUint32(e+16,true);
+  for(let k=0;k<n;k++){
+    if(v.getUint32(p,true)!==0x02014b50)break;
+    const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+    const name=dec.decode(u.subarray(p+46,p+46+nl));out[name]={m,cs,lo};order.push(name);p+=46+nl+xl+cl;
+  }
+  const bytes=async name=>{
+    const f=out[name];if(!f)return null;
+    const s=f.lo+30+v.getUint16(f.lo+26,true)+v.getUint16(f.lo+28,true),raw=u.slice(s,s+f.cs);
+    if(f.m===0)return raw;
+    if(f.m!==8)throw new Error('method');
+    if(typeof DecompressionStream==='undefined')throw new Error('old');
+    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  const text=async name=>{const b=await bytes(name);return b?dec.decode(b):null};
+  return{names:order,bytes,text,get:text};
+}
+function odsText(node){let s='';for(const x of node.childNodes){if(x.nodeType===3)s+=x.nodeValue;else if(x.nodeType===1){if(x.localName==='s')s+=' '.repeat(+(x.getAttributeNS(X_NS,'c')||1));else if(x.localName==='tab')s+='\t';else if(x.localName==='line-break')s+='\n';else if(x.localName!=='annotation')s+=odsText(x)}}return s}
+function readOdsDoc(d){
+  return[...d.getElementsByTagNameNS(T_NS,'table')].filter(t=>t.parentNode.localName==='spreadsheet').map(t=>{
+    const rows=[];let ri=0;
+    for(const r of rowsOf(t)){
+      const rr=+(r.getAttributeNS(T_NS,'number-rows-repeated')||1),row=[];let ci=0;
+      for(const c of cellsOf(r)){
+        const rep=+(c.getAttributeNS(T_NS,'number-columns-repeated')||1);
+        const v=[...c.children].filter(x=>x.localName==='p').map(odsText).join('\n');
+        if(v)for(let j=0;j<Math.min(rep,50);j++)row[ci+j]=v;
+        ci+=rep;
+      }
+      if(row.some(x=>x))for(let j=0;j<Math.min(rr,50);j++)rows[ri+j]=row.slice();
+      ri+=rr;if(ri>100000)break;
+    }
+    return{name:t.getAttributeNS(T_NS,'name')||'',rows};
+  });
+}
+const readOds=xml=>readOdsDoc(new DOMParser().parseFromString(xml,'application/xml'));
+async function readXlsx(z){
+  const P=s=>new DOMParser().parseFromString(s,'application/xml'),by=(n,tag)=>[...n.getElementsByTagName('*')].filter(e=>e.localName===tag);
+  const wb=P(await z.text('xl/workbook.xml')),rx=await z.text('xl/_rels/workbook.xml.rels'),ssx=await z.text('xl/sharedStrings.xml');
+  const ss=ssx?by(P(ssx),'si').map(si=>by(si,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('')):[];
+  const rmap={};if(rx)by(P(rx),'Relationship').forEach(r=>rmap[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const out=[];
+  for(const s of by(wb,'sheet')){
+    const rid=s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||s.getAttribute('r:id');
+    let tg=rmap[rid]||'';tg=tg.startsWith('/')?tg.slice(1):'xl/'+tg.replace(/^\.\//,'');
+    const x=await z.text(tg);if(!x)continue;
+    const rows=[];let ri=0;
+    for(const r of by(P(x),'row')){
+      if(r.getAttribute('r'))ri=+r.getAttribute('r')-1;
+      if(ri>=5000)break;
+      const row=[];let ci=0;
+      for(const c of by(r,'c')){
+        const ref=c.getAttribute('r');if(ref)ci=[...ref.replace(/\d+/g,'')].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1;
+        const t=c.getAttribute('t'),ve=by(c,'v')[0];
+        row[ci]=t==='s'?(ss[+(ve?ve.textContent:-1)]??''):t==='inlineStr'?by(c,'t').map(y=>y.textContent).join(''):(ve?ve.textContent:'');
+        ci++;
+      }
+      rows[ri++]=row;
+    }
+    out.push({name:s.getAttribute('name')||'',rows});
+  }
+  return out;
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+render();syncNote(false);
+(async()=>{const[f,y]=await Promise.all([idbGet('file'),idbGet('syn')]);if(f)FILE={name:f.name,base:f.base,ods:f.ods,at:f.at};if(y)SYN=y;if(view==='syn')render()})();
+}
+</script>
+</body>
+</html>
