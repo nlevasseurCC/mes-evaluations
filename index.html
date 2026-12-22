@@ -136,6 +136,8 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .sy{padding:10px 0;border-top:1px solid var(--line)}.syh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.syh .t{font-weight:600}.syh .nt{font-size:24px;font-weight:700;color:#d0021b}
 .syc{font-size:15px;margin-top:2px}.syc b{font-weight:600;color:var(--mute)}
 @media(max-width:600px){.bigb{min-height:64px;font-size:22px}.bigb.lo{min-height:48px;font-size:16px}}
+.nav{margin:6px 0 4px}.nav button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav button:disabled{opacity:.4}
+.app{margin:0;white-space:pre-wrap;line-height:1.5}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
 </style>
 </head>
@@ -479,7 +481,8 @@ function synthSheet(rows,trim){
   let mo=find(r2,/moyennes? trim/);if(mo<0)mo=find(r1,/moyennes? trim/);
   const bilEnd=pk>=0?pk:au>=0?au:mo>=0?mo:n,autEnd=mo>=0?mo:n;
   const comLab=i=>{const l=norm([r2[i],r3[i]].filter(Boolean).join(' '));return /claude/.test(l)?'Claude':/perso/.test(l)?'Perso':/remarque/.test(l)?'Remarques':/observ/.test(l)?'Observation':/saisi/.test(l)&&!/^n|^\d/.test(norm(r2[i]))?'Commentaire':''};
-  const groups=(a,b,isStart,title)=>{const g=[];for(let i=a;i<b;i++)if(isStart(i))g.push({i,t:title(i)});return g.map((x,k)=>({...x,end:k+1<g.length?g[k+1].i:b}))};
+  let ac=-1;for(const row of [r1,r2,r3])for(let i=0;i<n&&ac<0;i++)if(/^appreciations?\b/.test(norm(row[i])))ac=i;
+  const groups=(a,b,isStart,title)=>{const g=[];for(let i=a;i<b;i++)if(i===ac||isStart(i))g.push({i,t:i===ac?'':title(i)});return g.map((x,k)=>({...x,end:k+1<g.length?g[k+1].i:b})).filter(x=>x.i!==ac)};
   const bil=groups(4,bilEnd,i=>String(r1[i]||'').trim()!=='',i=>String(r1[i]).trim());
   const aut=au>=0?groups(au,autEnd,i=>/^(n°\s*)?\d+/.test(norm(r2[i])),i=>{const d=String(r3[i]||'').trim().replace(/[.,]$/,'');return 'Auto '+norm(r2[i]).match(/\d+/)[0]+(isDateLbl(d)?' ('+d+')':'')}):[];
   const plc=[];if(pk>=0)for(let i=pk;i<(au>=0?au:mo>=0?mo:n);i++){const d=isDateLbl(r3[i])?r3[i]:isDateLbl(r2[i])?r2[i]:'';if(d)plc.push({i,d:String(d).trim().replace(/[.,]$/,'')})}
@@ -489,7 +492,7 @@ function synthSheet(rows,trim){
     if(ri<3||!r)return;const nom=String(r[1]||'').trim(),pre=String(r[2]||'').trim();if(!nom||!pre)return;
     const k=skey(nom,pre);el.push({k,nom,pre,row:ri});
     const grp=g=>g.map(x=>{const com=[];for(let i=x.i+1;i<x.end;i++){const l=comLab(i),v=val(r[i]);if(l&&v)com.push([l,v])}return{t:x.t,note:val(r[x.i]),com}}).filter(x=>x.note||x.com.length);
-    syn[k]={moy:mc>=0?val(r[mc]):'',bil:grp(bil),aut:grp(aut),pl:plc.map(p=>[p.d,val(r[p.i])]).filter(p=>p[1])};
+    syn[k]={moy:mc>=0?val(r[mc]):'',app:ac>=0?val(r[ac]):'',bil:grp(bil),aut:grp(aut),pl:plc.map(p=>[p.d,val(r[p.i])]).filter(p=>p[1])};
   });
   return{el,syn};
 }
@@ -668,9 +671,14 @@ function drawSres(id){
   const e=D.el.find(x=>x.id===SY.st);if(!e){SY.st=null;return drawSres(id)}
   const s=((SYN[id]||{})[SY.t]||{})[e.id];
   const blk=(h,a)=>`<section class="hist"><h3>${h}</h3>${a.length?a.map(x=>`<div class="sy"><div class="syh"><span class="t">${esc(noDate(x.t))}</span><span class="nt">${esc(x.note||'—')}</span></div>${x.com.map(([l,v])=>`<div class="syc"><b>${esc(l)} :</b> ${esc(v)}</div>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Rien pour ce trimestre.</p>'}</section>`;
-  box.innerHTML=`<div class="syn-top"><span class="big">${esc(e.nom)}${e.last?' <small class="note">'+esc(e.last)+'</small>':''}</span><span class="moy"><small>Moyenne T${esc(SY.t||'')}</small>${esc(s&&s.moy||'—')}</span></div>
+  const ix=D.el.indexOf(e),pv=D.el[ix-1],nx=D.el[ix+1];
+  box.innerHTML=`<div class="row nav"><button class="sec" id="prv"${pv?'':' disabled'}>‹ Précédent${pv?' : '+esc(pv.nom):''}</button><button class="sec" id="nxt"${nx?'':' disabled'}>Suivant${nx?' : '+esc(nx.nom):''} ›</button></div>
+  <div class="syn-top"><span class="big">${esc(e.nom)}${e.last?' <small class="note">'+esc(e.last)+'</small>':''}</span><span class="moy"><small>Moyenne T${esc(SY.t||'')}</small>${esc(s&&s.moy||'—')}</span></div>
   <div class="note" style="margin-top:6px">Vignettes : ${fiche(e)}${(e.att||[]).length?' · à signer : '+(e.att||[]).map(a=>esc(a.c)).join(', '):''}</div>
+  ${s&&s.app?`<section class="hist"><h3>Appréciation T${esc(SY.t||'')}</h3><p class="app">${esc(s.app)}</p></section>`:''}
   ${s?blk('Bilans',s.bil)+blk('Automatismes',s.aut)+`<section class="hist"><h3>Plickers</h3>${s.pl.length?'<div class="row">'+s.pl.map(([d,v])=>`<span class="tag"><b>${esc(v)}</b></span>`).join('')+'</div>':'<p class="note" style="margin:0">Aucune note Plickers.</p>'}</section>`:'<p class="note">Pas de notes pour cet élève ce trimestre.</p>'}`;
+  if($('prv'))$('prv').onclick=()=>{if(pv){SY.st=pv.id;drawSres(id)}};
+  if($('nxt'))$('nxt').onclick=()=>{if(nx){SY.st=nx.id;drawSres(id)}};
 }
 
 /* ----- Fichiers zip / xlsx / ods, traités localement ----- */
