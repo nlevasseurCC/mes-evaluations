@@ -136,6 +136,8 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .sy{padding:10px 0;border-top:1px solid var(--line)}.syh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.syh .t{font-weight:600}.syh .nt{font-size:24px;font-weight:700;color:#d0021b}
 .syc{font-size:15px;margin-top:2px}.syc b{font-weight:600;color:var(--mute)}
 @media(max-width:600px){.bigb{min-height:64px;font-size:22px}.bigb.lo{min-height:48px;font-size:16px}}
+.tlo{background:#ffe3df;color:#9b1c10;border:2px solid #f6b8ae}
+.nav button{background:#fff4c2;color:#14213d;border:2px solid #e2bf2f}
 .nav{margin:6px 0 4px}.nav button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav button:disabled{opacity:.4}
 .syh h3{margin:0}.app{margin:8px 0 0;white-space:pre-wrap;line-height:1.5}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
@@ -326,7 +328,7 @@ function classe(id){
   const c=cls(id);if(!c)return home();cur=id;view='classe';
   const D=LC(id),pend=[];D.el.forEach(e=>(e.att||[]).forEach(a=>pend.push({e,a})));
   $('view').innerHTML=`<button class="sec back" id="back">‹ Toutes les classes</button><h1>${esc(c.name)}</h1>
-  <div class="big2"><button class="pri bigb" id="goR">Vignettes</button><button class="sec bigb lo" id="goD">Devoirs</button><button class="sec bigb lo" id="goS">Synthèse élève</button></div>
+  <div class="big2"><button class="pri bigb" id="goR">Mettre une vignette</button><button class="sec bigb lo" id="goD">Devoirs</button><button class="sec bigb lo" id="goS">Synthèse élève</button></div>
   <section class="hist"><h3>Signatures à voir${pend.length?' ('+pend.length+')':''}</h3>${pend.length?pend.map(({e,a},j)=>`<div class="pd"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<span class="d">${esc(dS(a.d))}</span><button class="ok" data-sg="${j}" data-ok="1">Signé</button><button class="ko" data-sg="${j}" data-ok="0">Non signé</button></div>`).join(''):'<p class="note" style="margin:0">Aucune signature en attente.</p>'}</section>
   <section class="hist"><h3>Fiches élèves</h3>${D.el.length?D.el.map(e=>`<div class="fe"><span class="t">${esc(e.nom)}</span><span>${fiche(e)}</span><button class="ic" data-edel="${esc(e.id)}" aria-label="Supprimer une vignette de ${esc(e.nom)}">✕</button></div>`).join(''):'<p class="note">Aucun élève pour l’instant. Importez le fichier avec le bouton « Import / Export » de l’accueil</p>'}</section>`;
   $('back').onclick=home;
@@ -668,12 +670,13 @@ function synthese(id){
   const D=LC(id),sy=SYN[id]||{},trims=Object.keys(sy).sort();
   if(!SY.t||!trims.includes(SY.t))SY.t=trims[trims.length-1]||null;
   $('view').innerHTML=`<div class="row"><button class="sec back" id="back">‹ Accueil</button>${SY.st?'<button class="sec back" id="chg">‹ Changer d’élève</button>':''}</div><h1>Synthèse – ${esc(c.name)}</h1>
-  ${SY.st?'':`<input type="text" id="sq" placeholder="Prénom de l'élève" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-top:14px">`}
-  <div class="row tri">${['1','2','3'].filter(t=>trims.includes(t)).map(t=>`<button class="${SY.t===t?'pri':'sec'}" data-t="${t}">T${t}</button>`).join('')||'<p class="note">Aucune note : importez votre fichier de notes depuis l’accueil.</p>'}</div>
+  ${SY.st?'':`<div class="li" style="margin-top:14px"><input type="text" id="sq" placeholder="Prénom de l'élève" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="sec" id="sAll"${D.el.length?'':' disabled'}>Classe</button></div>`}
+  <div class="row tri">${['1','2','3'].filter(t=>trims.includes(t)).map(t=>`<button class="${SY.t===t?'pri':'tlo'}" data-t="${t}">T${t}</button>`).join('')||'<p class="note">Aucune note : importez votre fichier de notes depuis l’accueil.</p>'}</div>
   <div id="sres"></div>`;
   $('back').onclick=()=>{SY.q='';SY.st=null;home()};
   if($('chg'))$('chg').onclick=()=>{SY.st=null;synthese(id);$('sq').focus()};
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{SY.t=b.dataset.t;synthese(id)});
+  if($('sAll'))$('sAll').onclick=()=>{if(D.el[0]){SY.st=D.el[0].id;synthese(id)}};
   if($('sq')){$('sq').value=SY.q;$('sq').oninput=()=>{SY.q=$('sq').value;drawSres(id)}}
   drawSres(id);
 }
