@@ -173,7 +173,7 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
   <h2>Import / Export</h2>
   <p class="note" style="margin:0">Les fichiers sont lus et fabriqués sur cet appareil. Les noms des élèves et les vignettes restent sur cet iPad : ils ne sont ni envoyés sur Internet, ni enregistrés sur votre compte Claude.</p>
   <button class="pri" id="imp" type="button">Importer un fichier .ods ou .xlsx</button>
-  <input type="file" id="impf" accept=".ods,.xlsx,application/vnd.oasis.opendocument.spreadsheet,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+  <input type="file" id="impf" hidden>
   <p class="note" style="margin:0">Feuilles par classe et par trimestre (ex. « 6D-T1 », « 6D-T2 ») : les élèves retenus sont ceux du dernier trimestre. L’export reprend votre fichier tel quel, en ajoutant seulement la colonne « Vignettes » et les feuilles « Appli vignettes » et « Appli devoirs ».</p>
   <button class="sec" id="exp" type="button">Exporter</button>
   <p class="note" id="expN" style="margin:0"></p>
@@ -476,7 +476,7 @@ $('impf').onchange=async()=>{
       if(plan.dev)return go(false);
       ask2('Ce fichier ne contient pas de devoirs (bilans et automatismes). Que faire des devoirs enregistrés sur cet appareil ?','Les conserver','Les effacer',()=>go(true),()=>go(false));
     });
-  }catch(e){toast(e&&e.message==='old'?'Mettez l’iPad à jour pour importer ce fichier':'Fichier non reconnu (.ods ou .xlsx attendu)')}
+  }catch(e){const m=e&&e.message;$('io').classList.remove('on');ask2((m==='old'?'Mettez l’iPad à jour pour importer ce fichier.':m==='zip'?'« '+f.name+' » ('+Math.round(f.size/1024)+' Ko) n’est pas un fichier .ods ou .xlsx valide : il a peut-être été modifié pendant le transfert.':m==='format'?'« '+f.name+' » est une archive, mais ce n’est ni un .ods ni un .xlsx.':'Lecture impossible de « '+f.name+' » ('+(m||'erreur inconnue')+').'),'OK','Fermer',()=>{},()=>{})}
 };
 function toISO(v){
   v=String(v??'').trim();if(!v)return '';let m;
