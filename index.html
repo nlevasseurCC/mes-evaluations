@@ -140,6 +140,11 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .nav button{background:#fff4c2;color:#14213d;border:2px solid #e2bf2f}
 .nav{margin:6px 0 4px}.nav button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav button:disabled{opacity:.4}
 .syh h3{margin:0}.app{margin:8px 0 0;white-space:pre-wrap;line-height:1.5}
+.hist.sig{background:#fff4c2;border-color:#e2bf2f;--ink:#14213d;--line:rgba(0,0,0,.12);--mute:#5b6785;color:#14213d}
+.big2{margin:18px 0}.big2 #goR{width:100%}
+.lo2{background:#ffe1c7;color:#7a3a00;border:2px solid #f5b27a}
+.nm{background:none;border:0;padding:0 6px 0 0;min-height:44px;text-align:left;color:var(--band);text-decoration:underline;text-underline-offset:3px}
+.chip.sigd{background:#2f4bd8}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
 </style>
 </head>
@@ -327,13 +332,13 @@ function fiche(e){return (e.f||[]).map(x=>`<span class="${x.s?'':'ns'}">${esc(x.
 function classe(id){
   const c=cls(id);if(!c)return home();cur=id;view='classe';
   const D=LC(id),pend=[];D.el.forEach(e=>(e.att||[]).forEach(a=>pend.push({e,a})));
-  $('view').innerHTML=`<button class="sec back" id="back">‹ Toutes les classes</button><h1>${esc(c.name)}</h1>
-  <div class="big2"><button class="pri bigb" id="goR">Mettre une vignette</button><button class="sec bigb lo" id="goD">Devoirs</button><button class="sec bigb lo" id="goS">Synthèse élève</button></div>
-  <section class="hist"><h3>Signatures à voir${pend.length?' ('+pend.length+')':''}</h3>${pend.length?pend.map(({e,a},j)=>`<div class="pd"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<span class="d">${esc(dS(a.d))}</span><button class="ok" data-sg="${j}" data-ok="1">Signé</button><button class="ko" data-sg="${j}" data-ok="0">Non signé</button></div>`).join(''):'<p class="note" style="margin:0">Aucune signature en attente.</p>'}</section>
-  <section class="hist"><h3>Fiches élèves</h3>${D.el.length?D.el.map(e=>`<div class="fe"><span class="t">${esc(e.nom)}</span><span>${fiche(e)}</span><button class="ic" data-edel="${esc(e.id)}" aria-label="Supprimer une vignette de ${esc(e.nom)}">✕</button></div>`).join(''):'<p class="note">Aucun élève pour l’instant. Importez le fichier avec le bouton « Import / Export » de l’accueil</p>'}</section>`;
+  $('view').innerHTML=`<div class="row"><button class="sec back" id="back">‹ Toutes les classes</button><button class="sec back lo2" id="goD">Gérer devoirs</button></div><h1>${esc(c.name)}</h1>
+  <section class="hist sig"><h3>Signatures à voir${pend.length?' ('+pend.length+')':''}</h3>${pend.length?pend.map(({e,a},j)=>`<div class="pd"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<span class="d">${esc(dS(a.d))}</span><button class="ok" data-sg="${j}" data-ok="1">Signé</button><button class="ko" data-sg="${j}" data-ok="0">Non signé</button></div>`).join(''):'<p class="note" style="margin:0">Aucune signature en attente.</p>'}</section>
+  <div class="big2"><button class="pri bigb" id="goR">Mettre une vignette</button></div>
+  <section class="hist"><h3>Fiches élèves</h3>${D.el.length?'<p class="note" style="margin:0 0 6px">Touchez un nom pour voir la synthèse de l’élève.</p>':''}${D.el.length?D.el.map(e=>`<div class="fe"><button class="t nm" data-syn="${esc(e.id)}">${esc(e.nom)}</button><span>${fiche(e)}</span><button class="ic" data-edel="${esc(e.id)}" aria-label="Supprimer une vignette de ${esc(e.nom)}">✕</button></div>`).join(''):'<p class="note">Aucun élève pour l’instant. Importez le fichier avec le bouton « Import / Export » de l’accueil</p>'}</section>`;
   $('back').onclick=home;
   $('goD').onclick=()=>detail(id);
-  $('goS').onclick=()=>{SY.q='';SY.st=null;synthese(id)};
+  document.querySelectorAll('[data-syn]').forEach(b=>b.onclick=()=>{SY.q='';SY.st=b.dataset.syn;synthese(id)});
   $('goR').onclick=()=>{rzReset();remarques(id)};
   document.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{
     const P=pend[+b.dataset.sg],ok=b.dataset.ok;if(!P)return;const e=P.e;
@@ -345,7 +350,7 @@ function rmSheet(id,eid){
   const D=LC(id),e=D.el.find(x=>x.id===eid);if(!e)return;
   const it=[...(e.att||[]).map((a,i)=>({a,k:'att',i,lab:'à faire signer'})),...(e.f||[]).map((a,i)=>({a,k:'f',i,lab:a.s?'signée':'non signée'}))];
   $('rmT').textContent='Vignettes de '+e.nom;
-  $('rmL').innerHTML=it.length?it.map((x,j)=>`<div class="td">${chip(x.a.c)}<span class="t">${esc(x.lab)}${x.a.d?' · '+esc(dS(x.a.d)):''}</span><button class="danger" data-rx="${j}">Supprimer</button></div>`).join(''):'<p class="note">Aucune vignette pour cet élève.</p>';
+  $('rmL').innerHTML=it.length?it.map((x,j)=>`<div class="td">${x.k==='f'&&x.a.s?`<span class="chip sigd">${esc(x.a.c)}</span>`:chip(x.a.c)}<span class="t">${esc(x.lab)}${x.a.d?' · '+esc(dS(x.a.d)):''}</span><button class="danger" data-rx="${j}">Supprimer</button></div>`).join(''):'<p class="note">Aucune vignette pour cet élève.</p>';
   $('rmL').querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{const x=it[+b.dataset.rx];$('rmS').classList.remove('on');
     ask('Supprimer la vignette '+x.a.c+' ('+x.lab+') de '+e.nom+' ?',()=>{e[x.k].splice(x.i,1);saveL();classe(id);toast('Vignette supprimée')})});
   $('rmS').classList.add('on');
