@@ -140,6 +140,8 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .nav button{background:#fff4c2;color:#14213d;border:2px solid #e2bf2f}
 .nav{margin:6px 0 4px}.nav button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav button:disabled{opacity:.4}
 .syh h3{margin:0}.app{margin:8px 0 0;white-space:pre-wrap;line-height:1.5}
+.hist.sig .pd{flex-wrap:nowrap;gap:8px}.hist.sig .pd .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hist.sig .pd button{min-height:40px;padding:0 12px;font-size:15px;border-radius:12px;flex:none}.hist.sig .pd .chip{flex:none;width:54px;padding:2px 0}.hist.sig .pd .d{flex:none;width:3.2em;text-align:right}
+@media(max-width:600px){.hist.sig{padding:14px}.hist.sig .pd{gap:5px}.hist.sig .pd button{padding:0 8px;font-size:14px}.hist.sig .pd .chip{min-width:0;width:42px;font-size:14px}.hist.sig .pd .d{font-size:12px}}
 .hist.sig{background:#fff4c2;border-color:#e2bf2f;--ink:#14213d;--line:rgba(0,0,0,.12);--mute:#5b6785;color:#14213d}
 .big2{margin:18px 0}.big2 #goR{width:100%}
 .lo2{background:#ffe1c7;color:#7a3a00;border:2px solid #f5b27a}
@@ -333,7 +335,7 @@ function classe(id){
   const c=cls(id);if(!c)return home();cur=id;view='classe';
   const D=LC(id),pend=[];D.el.forEach(e=>(e.att||[]).forEach(a=>pend.push({e,a})));
   $('view').innerHTML=`<div class="row"><button class="sec back" id="back">‹ Toutes les classes</button><button class="sec back lo2" id="goD">Gérer devoirs</button></div><h1>${esc(c.name)}</h1>
-  <section class="hist sig"><h3>Signatures à voir${pend.length?' ('+pend.length+')':''}</h3>${pend.length?pend.map(({e,a},j)=>`<div class="pd"><span class="t">${esc(e.nom)}</span>${chip(a.c)}<span class="d">${esc(dS(a.d))}</span><button class="ok" data-sg="${j}" data-ok="1">Signé</button><button class="ko" data-sg="${j}" data-ok="0">Non signé</button></div>`).join(''):'<p class="note" style="margin:0">Aucune signature en attente.</p>'}</section>
+  ${pend.length?`<section class="hist sig"><h3>Signatures à voir (${pend.length})</h3>${pend.map(({e,a},j)=>`<div class="pd"><span class="t">${esc(e.nom)}</span><button class="ok" data-sg="${j}" data-ok="1">Signé</button><button class="ko" data-sg="${j}" data-ok="0">Non signé</button>${chip(a.c)}<span class="d">${esc(dS(a.d))}</span></div>`).join('')}</section>`:''}
   <div class="big2"><button class="pri bigb" id="goR">Mettre une vignette</button></div>
   <section class="hist"><h3>Fiches élèves</h3>${D.el.length?'<p class="note" style="margin:0 0 6px">Touchez un nom pour voir la synthèse de l’élève.</p>':''}${D.el.length?D.el.map(e=>`<div class="fe"><button class="t nm" data-syn="${esc(e.id)}">${esc(e.nom)}</button><span>${fiche(e)}</span><button class="ic" data-edel="${esc(e.id)}" aria-label="Supprimer une vignette de ${esc(e.nom)}">✕</button></div>`).join(''):'<p class="note">Aucun élève pour l’instant. Importez le fichier avec le bouton « Import / Export » de l’accueil</p>'}</section>`;
   $('back').onclick=home;
