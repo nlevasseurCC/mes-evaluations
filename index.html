@@ -103,7 +103,7 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:2px solid var(--li
 .hi .dot{grid-row:span 2}.hi .ic{grid-row:span 2}
 .add{border:2px dashed var(--line);background:none;color:var(--mute);justify-content:center;align-items:center;font-size:20px}
 .danger{background:none;color:var(--acc);border:2px solid var(--acc)}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast{position:fixed;z-index:20;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 .big2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
@@ -305,7 +305,9 @@ function list(){
 function openManage(){list();$('sheet').classList.add('on')}
 $('close').onclick=()=>{$('sheet').classList.remove('on');S.classes.forEach(c=>c.name=c.name.trim()||'Classe');save();render()};
 $('addf').onsubmit=e=>{e.preventDefault();const v=$('newc').value.trim();if(!v)return;S.classes.push({id:uid(),name:v});$('newc').value='';save();list();$('newc').focus()};
-$('copy').onclick=()=>{const t=JSON.stringify({...S,eleves:L});navigator.clipboard.writeText(t).then(()=>toast('Sauvegarde copiée'),()=>{$('restore').value=t;$('restore').select();toast('Sélectionnez et copiez le texte')})};
+$('copy').onclick=async()=>{const t=JSON.stringify({...S,eleves:L}),b=$('copy');let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){$('restore').value=t;$('restore').focus();$('restore').select();try{ok=document.execCommand('copy')}catch(e2){}if(ok)$('restore').value=''}
+  if(ok){toast('Sauvegarde copiée');b.textContent='✓ Sauvegarde copiée';setTimeout(()=>b.textContent='Copier la sauvegarde',4000)}else toast('Copiez le texte affiché dans le cadre')};
 $('doRestore').onclick=()=>{try{const o=JSON.parse($('restore').value);if(!Array.isArray(o.classes))throw 0;ask('Remplacer toutes les données actuelles par cette sauvegarde ?',()=>{if(o.eleves&&o.eleves.c){L=Object.assign({types:L.types,c:{},lastExp:0},o.eleves);saveL()}delete o.eleves;S=o;save();list();render();toast('Sauvegarde restaurée')})}catch(e){toast('Texte de sauvegarde non reconnu')}};
 
 /* ===== Élèves et vignettes : stockés uniquement sur cet appareil (jamais dans la base en ligne) ===== */
