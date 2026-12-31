@@ -157,17 +157,19 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .nm{background:none;border:0;padding:0 6px 0 0;min-height:44px;text-align:left;color:var(--band);text-decoration:underline;text-underline-offset:3px}
 .chip.sigd{background:#2f4bd8}
 .warn{color:var(--acc);font-weight:600;font-size:15px}
-.zs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px;align-items:start}
-.zc{display:flex;flex-direction:column;gap:14px}
-.zc>.pri{font-size:20px;min-height:56px}
-.zo{position:relative;border-radius:20px;padding:16px;border:2px solid var(--line)}
-.zo h3{margin:0 44px 10px;font-size:26px;line-height:1.2;text-align:center}
-.zx{position:absolute;top:4px;right:4px;min-width:48px;padding:0;background:none;color:#d0021b;font-size:24px}
-.zl{display:flex;align-items:center;justify-content:center;gap:18px;padding:5px 0}
-.zl span{font-size:22px;font-weight:700;width:2em;text-align:right}
+.zs{margin-top:20px}.zs h2{margin-bottom:8px}
+.zt{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:18px;border:2px solid var(--line)}
+.zt table{border-collapse:separate;border-spacing:0;width:100%}
+.zt th,.zt td{padding:8px;text-align:center;border-right:2px solid var(--line);border-bottom:2px solid var(--line)}
+.zt tr:last-child>*{border-bottom:0}.zt tr>:last-child{border-right:0;width:100%;padding:0}
+.zt tr>:first-child{position:sticky;left:0;z-index:1;background:inherit;min-width:76px;font-size:22px;font-weight:700}
+.zt tr,.zt tbody,.zt table{background:inherit}
+.zh{display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;font-size:22px;padding-left:14px}
+.zp{width:52px;height:52px;border-radius:50%;padding:0;background:#fff;border:3px solid #d0021b;color:#d0021b;font-size:32px;line-height:1}
+.zx{min-width:44px;padding:0;background:none;color:#d0021b;font-size:22px}
 .ze{width:130px;padding:0 6px;border:2px solid}
 .ze.creer{background:#d0021b;border-color:#d0021b;color:#fff}.ze.dispo{background:#15803d;border-color:#15803d;color:#fff}.ze.ligne{background:#fff;border-color:#8a94ab;color:#14213d}
-@media(max-width:600px){.zs{gap:8px}.zc>.pri{font-size:16px;padding:0 6px}.zo{padding:12px 8px}.zo h3{font-size:21px;margin:0 38px 8px}.zx{min-width:44px}.zl{gap:8px}.zl span{font-size:18px}.ze{width:96px;font-size:15px}}
+@media(max-width:600px){.zt th,.zt td{padding:6px}.zt tr>:first-child{min-width:62px;font-size:18px}.zh{font-size:18px;padding-left:6px}.zp{width:48px;height:48px}.ze{width:104px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -275,7 +277,7 @@ function home(){
     document.querySelectorAll('.cls[data-id]').forEach((b,i)=>b.querySelectorAll('[data-mv]').forEach(m=>{const j=i+step(m.dataset.mv);if(j<0||j>=N||(Math.abs(step(m.dataset.mv))===1&&Math.floor(j/cols)!==Math.floor(i/cols)&&false))m.setAttribute('aria-disabled','true')}));
     document.querySelectorAll('.cls[data-id]').forEach(b=>b.onclick=ev=>{const m=ev.target.closest('[data-mv]');if(!m||m.hasAttribute('aria-disabled'))return;const i=S.classes.findIndex(c=>c.id===b.dataset.id),j=i+step(m.dataset.mv);[S.classes[i],S.classes[j]]=[S.classes[j],S.classes[i]];save();home()});
     return}
-  $('addTile').onclick=openManage;$('zoB').onclick=zones;$('ioB').onclick=openIO;
+  $('addTile').onclick=openManage;$('zoB').onclick=()=>zones();$('ioB').onclick=openIO;
   document.querySelectorAll('.cls[data-id]').forEach(b=>{
     let tm=null,fired=false,x0=0,y0=0;
     const stop=()=>{clearTimeout(tm);b.classList.remove('press')};
@@ -323,10 +325,13 @@ function detail(id){
   document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>ask('Effacer cette évaluation pour '+c.name+' ?',()=>{c[b.dataset.clear]={};save();detail(id)}));
 }
 /* ----- Page Synthèse devoirs ----- */
-function zones(){
+function zones(neuf){ // neuf : type du devoir qui vient d'être créé, pour montrer sa colonne
+  const pos=view==='zones'?[...document.querySelectorAll('.zt')].map(x=>x.scrollLeft):[];
   cur=null;view='zones';const nv=niveaux();
-  $('view').innerHTML='<button class="sec back" id="back">‹ Toutes les classes</button><h1>Synthèse devoirs</h1>'+(nv.length?'':'<p class="note">Aucun niveau trouvé : le nom d’une classe doit commencer par son niveau (ex. 6e B).</p>')+'<div class="zs">'+TYPES.map(t=>`<div class="zc"><button class="pri" data-zn="${t.k}">Créer ${t.k==='auto'?'Auto':'Bilan'}</button>${(S.zones||[]).filter(z=>z.k===t.k).map(z=>{const n=esc(nm(z.k,{num:z.num}));
-    return `<section class="zo ev-${z.k}"><h3>${n}</h3><button class="zx" data-zx="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button>${nv.map(l=>{const v=z.et[l]||'creer';return `<div class="zl"><span>${l}e</span><button class="ze ${v}" data-ze="${esc(z.id)}" data-l="${l}">${ZET[v]}</button></div>`}).join('')}</section>`}).join('')}</div>`).join('')+'</div>';
+  $('view').innerHTML='<button class="sec back" id="back">‹ Toutes les classes</button><h1>Synthèse devoirs</h1>'+(nv.length?'':'<p class="note">Aucun niveau trouvé : le nom d’une classe doit commencer par son niveau (ex. 6e B).</p>')+TYPES.map(t=>{
+    const zs=(S.zones||[]).filter(z=>z.k===t.k).reverse(),T=t.k==='auto'?'Auto':'Bilan'; // S.zones : le plus récent en premier ; à l'écran, le plus récent à droite
+    return `<section class="zs"><h2>${T}s</h2><div class="zt ev-${t.k}" data-t="${t.k}"><table><tr><th><button class="zp" data-zn="${t.k}" aria-label="Créer ${T}">+</button></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh">${n}<button class="zx" data-zx="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div></th>`}).join('')}<td></td></tr>${nv.map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=z.et[l]||'creer';return `<td><button class="ze ${v}" data-ze="${esc(z.id)}" data-l="${l}">${ZET[v]}</button></td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('');
+  document.querySelectorAll('.zt').forEach((x,i)=>x.scrollLeft=x.dataset.t===neuf?x.scrollWidth:pos[i]||0);
   $('back').onclick=home;
   const get=id=>S.zones.find(z=>z.id===id);
   document.querySelectorAll('[data-zn]').forEach(b=>b.onclick=()=>openZn(b.dataset.zn));
@@ -344,9 +349,8 @@ $('znN').oninput=()=>{$('znN').value=$('znN').value.replace(/\D/g,'')};
 $('znf').onsubmit=e=>{e.preventDefault();const num=numOf($('znN').value),k=znK;
   if(!num)return $('znE').textContent='Indiquez un numéro.';
   if(findZ(k,num))return $('znE').textContent=nm(k,{num})+' est déjà dans la synthèse.';
-  // état de départ : le plus avancé déjà noté dans les classes du niveau, sinon « À créer »
-  const o=Object.keys(ZET),et={};niveaux().forEach(l=>{et[l]=o[Math.max(0,...S.classes.filter(c=>nivOf(c)===l&&numOf((c[k]||{}).num)===num).map(c=>o.indexOf(c[k].etat)))]});
-  S.zones=[{id:uid(),k,num,et},...(S.zones||[])];save();$('znN').blur();$('zn').classList.remove('on');zones()};
+  const et={};niveaux().forEach(l=>et[l]='creer');
+  S.zones=[{id:uid(),k,num,et},...(S.zones||[])];save();$('znN').blur();$('zn').classList.remove('on');zones(k)};
 function nm(k,e){e=e||{};const n=String(e.num||'').trim(),ti=k==='bilan'?String(e.titre||'').trim():'';return (k==='auto'?'Auto':'Bilan')+(n?' '+n:'')+(ti?(n?' – ':' ')+ti:'')}
 function mig(){(S.classes||[]).forEach(c=>{[c.auto,c.bilan,...(c.hist||[])].forEach((e,i)=>{if(!e||'num' in e||!(e.titre))return;const k=i===0?'auto':i===1?'bilan':e.k;
   let t=String(e.titre).trim().replace(/^(auto(matismes?)?|bilan)\s*/i,'');const m=t.match(/^(\d{1,2})\s*(?:[-–—:.]\s*)?(.*)$/);
