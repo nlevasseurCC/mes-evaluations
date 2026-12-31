@@ -69,7 +69,7 @@ main{padding:max(20px,env(safe-area-inset-top)) 0 60px}
 .ev-bilan{background:#fff4c2;border-color:#e2bf2f;--ink:#14213d;--bg:#fff;--line:#e2bf2f;color:#14213d}
 .fl{display:flex;align-items:flex-start;gap:10px}
 .fl>span:first-child{font-weight:600;line-height:48px;white-space:nowrap}
-.et{justify-content:center}.et button{flex:1;max-width:12em}
+.et{justify-content:center;flex-wrap:nowrap;gap:8px}.et button{flex:1 1 auto;max-width:12em;padding:0 6px;white-space:nowrap;font-size:clamp(14px,4vw,17px)}
 .dts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .dc{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .dc>span{font-weight:600;text-align:center}
@@ -216,6 +216,7 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function syncNote(){$('sync').textContent='Toutes les données restent sur cet appareil : rien n’est enregistré en ligne.'}
 
 function cls(id){return S.classes.find(c=>c.id===id)}
+const ETATS={creer:'à créer',dispo:'disponible',ligne:'en ligne'};
 function nextOf(c){
   return TYPES.map(t=>({t,e:c[t.k]})).filter(x=>x.e&&x.e.date);
 }
@@ -229,7 +230,7 @@ function home(){
       if(!e)return `<div class="r old"><span class="n">${t.k==='auto'?'Auto':'Bilan'}</span></div>`;
       const AS='<i class="as">à saisir</i>',n=String(e.num||'').trim(),ti=String(e.titre||'').trim();
       const name=old?esc(nm(t.k,e)):(t.k==='auto'?'Auto ':'Bilan ')+(n?esc(n):AS)+(t.k==='bilan'?' – '+(ti?esc(ti):AS):'');
-      const st=!old&&!e.date&&!e.entr&&e.etat?`<span class="st">${e.etat==='creer'?'à créer':'disponible'}</span>`:'';
+      const st=!old&&!e.date&&!e.entr&&e.etat?`<span class="st">${ETATS[e.etat]||''}</span>`:'';
       return `<div class="r${old?' old':''}"><span class="n">${name}</span>${st||`<span><span class="dt">${e.date?esc(fmtS(e.date)):AS}</span> ${e.entr?`<span class="en">(${esc(fmtS(e.entr))})</span>`:(old?'':`<span class="en">(${AS})</span>`)}</span>`}</div>`}).join('');
     const lv=(String(c.name).match(/^\s*([356])/)||[])[1];
     const np=((L.c[c.id]||{}).el||[]).reduce((t,e)=>t+((e.att||[]).length),0);
@@ -267,7 +268,7 @@ function detail(id){
     return `<section class="ev ev-${t.k}"><h3>${t.k==='auto'?'Auto':'Bilan'}</h3>
       ${F('N° :',`<input type="text" class="num" data-k="${t.k}" data-f="num" value="${esc(e.num||'')}" inputmode="numeric" maxlength="2">`,'fn')}
       ${t.k==='bilan'?F('Titre :',`<input type="text" class="ti" data-k="${t.k}" data-f="titre" value="${esc(e.titre||'')}" placeholder="ex. Les nombres">`):''}
-      <div class="row et"><button class="${e.etat==='creer'?'pri':'sec'}" data-et="${t.k}" data-v="creer">À créer</button><button class="${e.etat==='dispo'?'pri':'sec'}" data-et="${t.k}" data-v="dispo">Disponible</button></div>
+      <div class="row et"><button class="${e.etat==='creer'?'pri':'sec'}" data-et="${t.k}" data-v="creer">À créer</button><button class="${e.etat==='dispo'?'pri':'sec'}" data-et="${t.k}" data-v="dispo">Disponible</button><button class="${e.etat==='ligne'?'pri':'sec'}" data-et="${t.k}" data-v="ligne">En ligne</button></div>
       <div class="dts"><label class="dc"><span>Entraînement</span><input type="date" data-k="${t.k}" data-f="entr" value="${esc(e.entr||'')}"><button class="pri" data-today="${t.k}">Aujourd'hui</button></label>
       <label class="dc"><span>Test final</span><input type="date" data-k="${t.k}" data-f="date" value="${esc(e.date||'')}"></label></div>
       ${(e.date||e.entr||e.titre||e.num||e.etat)?`<div class="row">${e.date&&diff(e.date)<=0?`<button class="pri" data-arch="${t.k}">Test fait : ranger dans l'historique</button>`:''}<button class="lnk" data-clear="${t.k}">Effacer</button></div>`:''}
@@ -551,7 +552,7 @@ async function applyImport(plan,keepDev,file){
   if(plan.dev)plan.dev.slice(1).forEach(r=>{
     const c=S.classes.find(x=>ck(x.name)===ck(r[0]));if(!c)return;
     const k=/auto/.test(norm(r[1]))?'auto':/bilan/.test(norm(r[1]))?'bilan':null;if(!k)return;
-    const e={num:String(r[3]||'').trim(),titre:String(r[4]||'').trim(),etat:/creer/.test(norm(r[5]))?'creer':/dispo/.test(norm(r[5]))?'dispo':'',entr:toISO(r[6]),date:toISO(r[7])};
+    const e={num:String(r[3]||'').trim(),titre:String(r[4]||'').trim(),etat:/creer/.test(norm(r[5]))?'creer':/dispo/.test(norm(r[5]))?'dispo':/ligne/.test(norm(r[5]))?'ligne':'',entr:toISO(r[6]),date:toISO(r[7])};
     if(/cours/.test(norm(r[2])))c[k]=e;else (c.hist=c.hist||[]).push({id:uid(),k,num:e.num,titre:e.titre,date:e.date,entr:e.entr});
   });
   FILE={name:file.name,base:file.base,ods:file.ods,at:file.at};
@@ -639,7 +640,7 @@ async function buildOds(){
   L.types.forEach((t,i)=>{const r=rem[i+1]||(rem[i+1]=['','','','','','']);while(r.length<8)r.push('');r[8]=t.c;r[9]=t.n;r[10]=t.neg?'négative':'positive'});
   const dev=[['Classe','Devoir','Statut','N°','Titre','État','Entraînement','Test']];
   S.classes.forEach(c=>{
-    TYPES.forEach(t=>{const e=c[t.k];if(e&&(e.date||e.entr||e.etat||String(e.num||'').trim()||String(e.titre||'').trim()))dev.push([c.name,t.k==='auto'?'Auto':'Bilan','en cours',String(e.num||''),String(e.titre||''),e.etat==='creer'?'à créer':e.etat==='dispo'?'disponible':'',dFR(e.entr),dFR(e.date)])});
+    TYPES.forEach(t=>{const e=c[t.k];if(e&&(e.date||e.entr||e.etat||String(e.num||'').trim()||String(e.titre||'').trim()))dev.push([c.name,t.k==='auto'?'Auto':'Bilan','en cours',String(e.num||''),String(e.titre||''),ETATS[e.etat]||'',dFR(e.entr),dFR(e.date)])});
     (c.hist||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(e=>dev.push([c.name,e.k==='auto'?'Auto':'Bilan','fait',String(e.num||''),String(e.titre||''),'',dFR(e.entr),dFR(e.date)]));
   });
   const sp=doc.getElementsByTagNameNS(O_NS,'spreadsheet')[0],lastT=[...sp.children].filter(x=>x.localName==='table').pop();
