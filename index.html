@@ -57,7 +57,8 @@ main{padding:max(20px,env(safe-area-inset-top)) 0 60px}
 .cls.l5 .old,.cls.l5 .old *,.cls.l6 .old,.cls.l6 .old *,.cls.l3 .old,.cls.l3 .old *{color:#a9b1c3}
 @media(max-width:600px){.fl>span:first-child{white-space:normal;line-height:1.2;padding-top:4px;font-size:15px}.fl input[type=date]{font-size:15px;padding:0 8px}.fl>span:first-child{min-width:0}.ev{padding:16px}.cls[data-id]{column-gap:8px}.cls[data-id] b{font-size:19px}.cls[data-id] .r{padding-top:4px}.cls .n{font-size:16px!important}.cls .dt{font-size:14px!important}.cls .en{font-size:12px!important}.cls.add{min-height:60px;font-size:16px;padding:10px}h1{font-size:26px}.hb{font-size:14px;padding:0 12px}.cls .dt,.cls .en{white-space:nowrap}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cls{padding:12px;min-height:0;border-radius:16px}.cls b{font-size:22px}.cls .n{font-size:18px}.cls .dt{font-size:15px}.cls .en{font-size:13px}.cls .r{padding-top:8px}}
 .cls .old .dt{font-weight:400}
-.cls .st{font-weight:600;font-size:16px;color:#7a4fd6}
+.cls .st{font-weight:700;font-size:16px;color:var(--ink)}.cls .st.creer{color:light-dark(#d0021b,#ff7b72)}.cls .st.dispo{color:var(--ok)}
+.cls.l5 .st.creer,.cls.l6 .st.creer,.cls.l3 .st.creer{color:#d0021b}
 .cls .as{color:#b4bccd!important;font-style:normal;font-weight:400}
 .soon{color:var(--acc)!important}
 .empty{background:var(--card);border-radius:20px;padding:32px;text-align:center;border:2px dashed var(--line)}
@@ -73,7 +74,15 @@ main{padding:max(20px,env(safe-area-inset-top)) 0 60px}
 .dts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .dc{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .dc>span{font-weight:600;text-align:center}
-.dc input{width:100%}
+.dc{min-width:0}
+/* Safari iPad : sans appearance:none, le champ date garde sa largeur native et déborde sur le voisin */
+.dc input[type=date]{-webkit-appearance:none;appearance:none;align-items:center;width:100%;min-width:0;max-width:100%;margin:0;text-align:center}
+.dc input::-webkit-date-and-time-value{text-align:center;margin:0}
+.dc>button{padding-left:6px;padding-right:6px}
+@media(max-width:600px){.dc input[type=date]{font-size:15px;padding:0 4px}}
+/* croix dans le champ : le texte de la date lui laisse la place */
+.dw{position:relative}.dc .dw.on input{padding-left:4px;padding-right:44px}.dw.on input::-webkit-calendar-picker-indicator{display:none}
+.dw .dx{position:absolute;right:0;top:0;width:44px;height:100%;min-height:0;padding:0;background:none;border:0;color:#e0262b;font-size:20px;font-weight:700;line-height:1}
 .fl .col{display:flex;flex-direction:column;align-items:stretch;gap:8px}
 .fl .num{width:4.5em;text-align:center}
 .fl.fn>span:first-child{min-width:0}
@@ -233,7 +242,7 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function syncNote(){$('sync').textContent='Toutes les données restent sur cet appareil : rien n’est enregistré en ligne.'}
 
 function cls(id){return S.classes.find(c=>c.id===id)}
-const ETATS={creer:'à créer',dispo:'disponible',ligne:'en ligne'};
+const ETATS={creer:'À créer',dispo:'Disponible',ligne:'En ligne'};
 /* Synthèse devoirs : S.zones=[{id,k,num,et:{niveau:état}}]. Quand un devoir a une zone, son état y est unique :
    les pages des classes du niveau le lisent et le modifient au même endroit. */
 const nivOf=c=>(String(c.name).match(/^\s*(\d)/)||[])[1]||'';
@@ -255,8 +264,8 @@ function home(){
       if(!e)return `<div class="r old"><span class="n">${t.k==='auto'?'Auto':'Bilan'}</span></div>`;
       const AS='<i class="as">à saisir</i>',n=String(e.num||'').trim(),ti=String(e.titre||'').trim();
       const name=old?esc(nm(t.k,e)):(t.k==='auto'?'Auto ':'Bilan ')+(n?esc(n):AS)+(t.k==='bilan'?' – '+(ti?esc(ti):AS):'');
-      const et=old?'':etatOf(c,t.k),st=!old&&!e.date&&!e.entr&&et?`<span class="st">${ETATS[et]||''}</span>`:'';
-      return `<div class="r${old?' old':''}"><span class="n">${name}</span>${st||`<span><span class="dt">${e.date?esc(fmtS(e.date)):AS}</span> ${e.entr?`<span class="en">(${esc(fmtS(e.entr))})</span>`:(old?'':`<span class="en">(${AS})</span>`)}</span>`}</div>`}).join('');
+      const et=old?'':etatOf(c,t.k),st=!old&&!e.date&&!e.entr&&et?`<span class="st ${esc(et)}">${ETATS[et]||''}</span>`:'';
+      return `<div class="r${old?' old':''}"><span class="n">${name}</span>${st||(e.date||e.entr?`<span>${e.date?`<span class="dt">${esc(fmtS(e.date))}</span> `:''}${e.entr?`<span class="en">(${esc(fmtS(e.entr))})</span>`:''}</span>`:'')}</div>`}).join('');
     const lv=(String(c.name).match(/^\s*([356])/)||[])[1];
     const np=((L.c[c.id]||{}).el||[]).reduce((t,e)=>t+((e.att||[]).length),0);
     return `<button class="cls${lv?' l'+lv:''}" data-id="${esc(c.id)}"><b>${esc(c.name)}${np&&!moving?`<span class="pst" aria-label="${np} vignette${np>1?'s':''} à faire signer">${np}</span>`:''}</b>${moving?`<div class="mv"><span data-mv="-1">◀</span><span data-mv="-c">▲</span><span data-mv="c">▼</span><span data-mv="1">▶</span></div>`:rows}</button>`}).join('')+(moving?'':'<button class="cls add" id="addTile">+ Ajouter une classe</button>')+'</div>';
@@ -287,6 +296,7 @@ function menu(id){
 function detail(id){
   const c=cls(id);if(!c)return home();cur=id;view='dev';
   const F=(lab,inp,x='')=>`<label class="fl ${x}"><span>${lab}</span>${inp}</label>`;
+  const X=(k,f,v)=>v?`<button type="button" class="dx" data-dx="${k}" data-f="${f}" aria-label="Supprimer la date ${f==='entr'?"d'entraînement":'du test final'}">✕</button>`:'';
   $('view').innerHTML='<button class="sec back" id="back">‹ '+esc(c.name)+'</button><h1>Devoirs – '+esc(c.name)+'</h1><div class="evs">'+TYPES.map(t=>{
     const e={...c[t.k],etat:etatOf(c,t.k)};
     const past=e.date&&diff(e.date)<0;
@@ -294,8 +304,8 @@ function detail(id){
       ${F('N° :',`<input type="text" class="num" data-k="${t.k}" data-f="num" value="${esc(e.num||'')}" inputmode="numeric" maxlength="2">`,'fn')}
       ${t.k==='bilan'?F('Titre :',`<input type="text" class="ti" data-k="${t.k}" data-f="titre" value="${esc(e.titre||'')}" placeholder="ex. Les nombres">`):''}
       <div class="row et"><button class="${e.etat==='creer'?'pri':'sec'}" data-et="${t.k}" data-v="creer">À créer</button><button class="${e.etat==='dispo'?'pri':'sec'}" data-et="${t.k}" data-v="dispo">Disponible</button><button class="${e.etat==='ligne'?'pri':'sec'}" data-et="${t.k}" data-v="ligne">En ligne</button></div>
-      <div class="dts"><label class="dc"><span>Entraînement</span><input type="date" data-k="${t.k}" data-f="entr" value="${esc(e.entr||'')}"><button class="pri" data-today="${t.k}">Aujourd'hui</button></label>
-      <label class="dc"><span>Test final</span><input type="date" data-k="${t.k}" data-f="date" value="${esc(e.date||'')}"></label></div>
+      <div class="dts"><div class="dc"><span>Entraînement</span><div class="dw${e.entr?' on':''}"><input type="date" aria-label="Date d'entraînement" data-k="${t.k}" data-f="entr" value="${esc(e.entr||'')}">${X(t.k,'entr',e.entr)}</div><button class="pri" data-today="${t.k}">Aujourd'hui</button></div>
+      <div class="dc"><span>Test final</span><div class="dw${e.date?' on':''}"><input type="date" aria-label="Date du test final" data-k="${t.k}" data-f="date" value="${esc(e.date||'')}">${X(t.k,'date',e.date)}</div></div></div>
       ${(e.date||e.entr||e.titre||e.num||e.etat)?`<div class="row">${e.date&&diff(e.date)<=0?`<button class="pri" data-arch="${t.k}">Test fait : ranger dans l'historique</button>`:''}<button class="lnk" data-clear="${t.k}">Effacer</button></div>`:''}
     </section>`}).join('')+'</div>'+histHtml(c)+'<div class="row" style="margin-top:28px"><button class="danger" id="delCls">Supprimer la classe '+esc(c.name)+'</button></div>';
   $('back').onclick=()=>classe(id);
@@ -306,6 +316,7 @@ function detail(id){
   });
   document.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{const k=b.dataset.et,z=zoneOf(c,k),cur2=(c[k]||{}).etat;if(z){z.et[nivOf(c)]=b.dataset.v;save();toast(nm(k,{num:z.num})+' : '+ETATS[b.dataset.v]+' pour les '+nivOf(c)+'e')}else set(k,'etat',cur2===b.dataset.v?'':b.dataset.v);detail(id)});
   document.querySelectorAll('[data-today]').forEach(b=>b.onclick=()=>{set(b.dataset.today,'entr',today());toast("Entraînement noté aujourd'hui");detail(id)});
+  document.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{set(b.dataset.dx,b.dataset.f,'');toast('Date supprimée');detail(id)});
   document.querySelectorAll('[data-arch]').forEach(b=>b.onclick=()=>{const k=b.dataset.arch,e=c[k];c.hist=c.hist||[];c.hist.push({id:uid(),k,num:e.num||'',titre:e.titre||'',date:e.date||'',entr:e.entr||''});c[k]={};save();toast("Rangée dans l'historique");detail(id)});
   document.querySelectorAll('[data-hdel]').forEach(b=>b.onclick=()=>ask("Retirer cette évaluation de l'historique ?",()=>{c.hist=c.hist.filter(h=>h.id!==b.dataset.hdel);save();detail(id)}));
   $('delCls').onclick=()=>ask('Supprimer définitivement la classe '+c.name+', ses évaluations et son historique ?',()=>{S.classes=S.classes.filter(x=>x!==c);delL(c.id);save();home();toast('Classe supprimée')});
