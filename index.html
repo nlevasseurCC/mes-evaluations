@@ -57,7 +57,8 @@ main{padding:max(20px,env(safe-area-inset-top)) 0 60px}
 .cls.l5 .old,.cls.l5 .old *,.cls.l6 .old,.cls.l6 .old *,.cls.l3 .old,.cls.l3 .old *{color:#a9b1c3}
 @media(max-width:600px){.fl>span:first-child{white-space:normal;line-height:1.2;padding-top:4px;font-size:15px}.fl input[type=date]{font-size:15px;padding:0 8px}.fl>span:first-child{min-width:0}.ev{padding:16px}.cls[data-id]{column-gap:8px}.cls[data-id] b{font-size:19px}.cls[data-id] .r{padding-top:4px}.cls .n{font-size:16px!important}.cls .dt{font-size:14px!important}.cls .en{font-size:12px!important}.cls.add{min-height:60px;font-size:16px;padding:10px}h1{font-size:26px}.hb{font-size:14px;padding:0 12px}.cls .dt,.cls .en{white-space:nowrap}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cls{padding:12px;min-height:0;border-radius:16px}.cls b{font-size:22px}.cls .n{font-size:18px}.cls .dt{font-size:15px}.cls .en{font-size:13px}.cls .r{padding-top:8px}}
 .cls .old .dt{font-weight:400}
-.cls .st{font-weight:600;font-size:16px;color:#7a4fd6}
+.cls .st{font-weight:700;font-size:16px;color:var(--ink)}.cls .st.creer{color:light-dark(#d0021b,#ff7b72)}.cls .st.dispo{color:var(--ok)}
+.cls.l5 .st.creer,.cls.l6 .st.creer,.cls.l3 .st.creer{color:#d0021b}
 .cls .as{color:#b4bccd!important;font-style:normal;font-weight:400}
 .soon{color:var(--acc)!important}
 .empty{background:var(--card);border-radius:20px;padding:32px;text-align:center;border:2px dashed var(--line)}
@@ -224,7 +225,7 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function syncNote(){$('sync').textContent='Toutes les données restent sur cet appareil : rien n’est enregistré en ligne.'}
 
 function cls(id){return S.classes.find(c=>c.id===id)}
-const ETATS={creer:'à créer',dispo:'disponible',ligne:'en ligne'};
+const ETATS={creer:'À créer',dispo:'Disponible',ligne:'En ligne'};
 function nextOf(c){
   return TYPES.map(t=>({t,e:c[t.k]})).filter(x=>x.e&&x.e.date);
 }
@@ -238,8 +239,8 @@ function home(){
       if(!e)return `<div class="r old"><span class="n">${t.k==='auto'?'Auto':'Bilan'}</span></div>`;
       const AS='<i class="as">à saisir</i>',n=String(e.num||'').trim(),ti=String(e.titre||'').trim();
       const name=old?esc(nm(t.k,e)):(t.k==='auto'?'Auto ':'Bilan ')+(n?esc(n):AS)+(t.k==='bilan'?' – '+(ti?esc(ti):AS):'');
-      const st=!old&&!e.date&&!e.entr&&e.etat?`<span class="st">${ETATS[e.etat]||''}</span>`:'';
-      return `<div class="r${old?' old':''}"><span class="n">${name}</span>${st||`<span><span class="dt">${e.date?esc(fmtS(e.date)):AS}</span> ${e.entr?`<span class="en">(${esc(fmtS(e.entr))})</span>`:(old?'':`<span class="en">(${AS})</span>`)}</span>`}</div>`}).join('');
+      const st=!old&&!e.date&&!e.entr&&e.etat?`<span class="st ${esc(e.etat)}">${ETATS[e.etat]||''}</span>`:'';
+      return `<div class="r${old?' old':''}"><span class="n">${name}</span>${st||(e.date||e.entr?`<span>${e.date?`<span class="dt">${esc(fmtS(e.date))}</span> `:''}${e.entr?`<span class="en">(${esc(fmtS(e.entr))})</span>`:''}</span>`:'')}</div>`}).join('');
     const lv=(String(c.name).match(/^\s*([356])/)||[])[1];
     const np=((L.c[c.id]||{}).el||[]).reduce((t,e)=>t+((e.att||[]).length),0);
     return `<button class="cls${lv?' l'+lv:''}" data-id="${esc(c.id)}"><b>${esc(c.name)}${np&&!moving?`<span class="pst" aria-label="${np} vignette${np>1?'s':''} à faire signer">${np}</span>`:''}</b>${moving?`<div class="mv"><span data-mv="-1">◀</span><span data-mv="-c">▲</span><span data-mv="c">▼</span><span data-mv="1">▶</span></div>`:rows}</button>`}).join('')+(moving?'':'<button class="cls add" id="addTile">+ Ajouter une classe</button>')+'</div>';
