@@ -77,8 +77,11 @@ main{padding:max(20px,env(safe-area-inset-top)) 0 60px}
 /* Safari iPad : sans appearance:none, le champ date garde sa largeur native et déborde sur le voisin */
 .dc input[type=date]{-webkit-appearance:none;appearance:none;align-items:center;width:100%;min-width:0;max-width:100%;margin:0;text-align:center}
 .dc input::-webkit-date-and-time-value{text-align:center;margin:0}
-.dc button{padding-left:6px;padding-right:6px}
+.dc>button{padding-left:6px;padding-right:6px}
 @media(max-width:600px){.dc input[type=date]{font-size:15px;padding:0 4px}}
+/* croix dans le champ : le texte de la date lui laisse la place */
+.dw{position:relative}.dc .dw.on input{padding-left:4px;padding-right:44px}.dw.on input::-webkit-calendar-picker-indicator{display:none}
+.dw .dx{position:absolute;right:0;top:0;width:44px;height:100%;min-height:0;padding:0;background:none;border:0;color:#e0262b;font-size:20px;font-weight:700;line-height:1}
 .fl .col{display:flex;flex-direction:column;align-items:stretch;gap:8px}
 .fl .num{width:4.5em;text-align:center}
 .fl.fn>span:first-child{min-width:0}
@@ -267,7 +270,7 @@ function menu(id){
 function detail(id){
   const c=cls(id);if(!c)return home();cur=id;view='dev';
   const F=(lab,inp,x='')=>`<label class="fl ${x}"><span>${lab}</span>${inp}</label>`;
-  const X=(k,f,v)=>v?`<button class="sec" data-dx="${k}" data-f="${f}" aria-label="Supprimer la date ${f==='entr'?"d'entraînement":'du test final'}">✕ Supprimer</button>`:'';
+  const X=(k,f,v)=>v?`<button type="button" class="dx" data-dx="${k}" data-f="${f}" aria-label="Supprimer la date ${f==='entr'?"d'entraînement":'du test final'}">✕</button>`:'';
   $('view').innerHTML='<button class="sec back" id="back">‹ '+esc(c.name)+'</button><h1>Devoirs – '+esc(c.name)+'</h1><div class="evs">'+TYPES.map(t=>{
     const e=c[t.k]||{};
     const past=e.date&&diff(e.date)<0;
@@ -275,8 +278,8 @@ function detail(id){
       ${F('N° :',`<input type="text" class="num" data-k="${t.k}" data-f="num" value="${esc(e.num||'')}" inputmode="numeric" maxlength="2">`,'fn')}
       ${t.k==='bilan'?F('Titre :',`<input type="text" class="ti" data-k="${t.k}" data-f="titre" value="${esc(e.titre||'')}" placeholder="ex. Les nombres">`):''}
       <div class="row et"><button class="${e.etat==='creer'?'pri':'sec'}" data-et="${t.k}" data-v="creer">À créer</button><button class="${e.etat==='dispo'?'pri':'sec'}" data-et="${t.k}" data-v="dispo">Disponible</button><button class="${e.etat==='ligne'?'pri':'sec'}" data-et="${t.k}" data-v="ligne">En ligne</button></div>
-      <div class="dts"><div class="dc"><span>Entraînement</span><input type="date" aria-label="Date d'entraînement" data-k="${t.k}" data-f="entr" value="${esc(e.entr||'')}"><button class="pri" data-today="${t.k}">Aujourd'hui</button>${X(t.k,'entr',e.entr)}</div>
-      <div class="dc"><span>Test final</span><input type="date" aria-label="Date du test final" data-k="${t.k}" data-f="date" value="${esc(e.date||'')}">${X(t.k,'date',e.date)}</div></div>
+      <div class="dts"><div class="dc"><span>Entraînement</span><div class="dw${e.entr?' on':''}"><input type="date" aria-label="Date d'entraînement" data-k="${t.k}" data-f="entr" value="${esc(e.entr||'')}">${X(t.k,'entr',e.entr)}</div><button class="pri" data-today="${t.k}">Aujourd'hui</button></div>
+      <div class="dc"><span>Test final</span><div class="dw${e.date?' on':''}"><input type="date" aria-label="Date du test final" data-k="${t.k}" data-f="date" value="${esc(e.date||'')}">${X(t.k,'date',e.date)}</div></div></div>
       ${(e.date||e.entr||e.titre||e.num||e.etat)?`<div class="row">${e.date&&diff(e.date)<=0?`<button class="pri" data-arch="${t.k}">Test fait : ranger dans l'historique</button>`:''}<button class="lnk" data-clear="${t.k}">Effacer</button></div>`:''}
     </section>`}).join('')+'</div>'+histHtml(c)+'<div class="row" style="margin-top:28px"><button class="danger" id="delCls">Supprimer la classe '+esc(c.name)+'</button></div>';
   $('back').onclick=()=>classe(id);
