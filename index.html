@@ -162,7 +162,8 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .zt tr>:first-child{position:sticky;left:0;z-index:1;background:inherit;min-width:76px;font-size:22px;font-weight:700}
 .zt tr,.zt tbody,.zt table{background:inherit}
 .zh{display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;font-size:22px;padding-left:14px}
-.zm{background:none;padding:0;min-height:48px;font-size:inherit;font-weight:700;line-height:1.2}.zm small{display:block;font-size:15px;font-weight:600;white-space:normal;width:max-content;max-width:11em;margin:0 auto}.zm .none{font-weight:400}
+.zm{background:none;padding:0;min-height:48px;font-size:inherit;font-weight:700;line-height:1.2}
+.zi{display:block;width:170px;min-height:44px;margin:0 auto 2px;background:none;border:0;outline:0;resize:none;overflow:hidden;text-align:center;font:600 16px/1.3 system-ui,-apple-system,sans-serif;padding:9px 6px}
 .zp{width:52px;height:52px;border-radius:50%;padding:0;background:#fff;border:3px solid #d0021b;color:#d0021b;font-size:32px;line-height:1}
 .zx{min-width:44px;padding:0;background:none;color:#d0021b;font-size:22px}
 .ze{width:130px;padding:0 6px;border:2px solid}
@@ -212,7 +213,6 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 <div class="sheet" id="zn"><form class="box" id="znf">
   <h2 id="znT"></h2>
   <label class="lab">Numéro<input type="text" id="znN" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-  <label class="lab" id="znL">Titre<input type="text" id="znI" placeholder="ex. Les nombres" autocomplete="off"></label>
   <p class="warn" id="znE" style="margin:0"></p>
   <div class="row"><button class="pri" type="submit" id="znOk">Créer</button><button class="sec" type="button" id="znNo">Annuler</button></div>
 </form></div>
@@ -244,27 +244,35 @@ function syncNote(){$('sync').textContent='Toutes les données restent sur cet a
 
 function cls(id){return S.classes.find(c=>c.id===id)}
 const ETATS={creer:'À créer',dispo:'Disponible',ligne:'En ligne'};
-/* Synthèse devoirs : S.zones=[{id,k,num,titre,et:{niveau:état}}]. Numéro, titre et état se saisissent uniquement là ;
+/* Synthèse devoirs : S.zones=[{id,k,num,et:{niveau:état},ti:{niveau:titre}}] (ti : bilans). Numéro, titre et état se saisissent uniquement là ;
    une classe garde seulement le numéro du devoir en cours (c.auto.num / c.bilan.num) et ses dates. */
 const nivOf=c=>(String(c.name).match(/^\s*(\d)/)||[])[1]||'';
 const niveaux=()=>[...new Set(S.classes.map(nivOf).filter(Boolean))].sort((a,b)=>b-a);
 const numOf=v=>String(v??'').trim().replace(/^0+(?=\d)/,'');
 const findZ=(k,num)=>numOf(num)?(S.zones||[]).find(z=>z.k===k&&z.num===numOf(num)):undefined;
 const zoneOf=(c,k)=>findZ(k,(c[k]||{}).num);
-const devOf=(c,k)=>{const e=c[k]||{},z=zoneOf(c,k);return z?{...e,num:z.num,titre:z.titre||'',etat:nivOf(c)?z.et[nivOf(c)]||'creer':''}:e};
+const titreZ=(z,l)=>(z.ti||{})[l]||'';
+const devOf=(c,k)=>{const e=c[k]||{},z=zoneOf(c,k);return z?{...e,num:z.num,titre:titreZ(z,nivOf(c)),etat:nivOf(c)?z.et[nivOf(c)]||'creer':''}:e};
 const byNum=(a,b)=>(+a.num||0)-(+b.num||0);
 /* une seule fois : les devoirs déjà notés dans les classes entrent dans la synthèse */
 function versSynthese(){
   if(S.zmig)return;S.zmig=1;S.zones=S.zones||[];const o=['creer','dispo','ligne'],neuves=[];
   TYPES.forEach(({k})=>S.classes.forEach(c=>{const e=c[k]||{},num=numOf(e.num),l=nivOf(c);if(!num)return;
-    let z=findZ(k,num)||neuves.find(x=>x.k===k&&x.num===num);if(!z)neuves.push(z={id:uid(),k,num,et:{}});
+    let z=findZ(k,num)||neuves.find(x=>x.k===k&&x.num===num);if(!z)neuves.push(z={id:uid(),k,num,et:{},ti:{}});
     if(l&&neuves.includes(z)&&o.indexOf(e.etat)>o.indexOf(z.et[l]))z.et[l]=e.etat;
-    const ti=k==='bilan'?String(e.titre||'').trim():'';if(ti&&!String(z.titre||'').split(' / ').some(x=>norm(x)===norm(ti)))z.titre=(z.titre?z.titre+' / ':'')+ti}));
+    const t=k==='bilan'&&l?String(e.titre||'').trim():'';z.ti=z.ti||{};if(t&&!String(z.ti[l]||'').split(' / ').some(x=>norm(x)===norm(t)))z.ti[l]=(z.ti[l]?z.ti[l]+' / ':'')+t}));
   S.zones=[...neuves.sort(byNum).reverse(),...S.zones];
+}
+/* ancien titre commun à tous les niveaux : chaque niveau reprend celui de ses classes ; s'il ne vient d'aucune classe, il est mis partout */
+function titresParNiveau(){
+  (S.zones||[]).forEach(z=>{if(!('titre' in z))return;const T=String(z.titre||'').trim(),P=T.split(' / ').map(norm),ti={};delete z.titre;if(z.k!=='bilan'){return}
+    if(T)S.classes.forEach(c=>{const l=nivOf(c),t=String((c.bilan||{}).titre||'').trim();if(l&&t&&zoneOf(c,'bilan')===z&&P.includes(norm(t))&&!String(ti[l]||'').split(' / ').some(x=>norm(x)===norm(t)))ti[l]=(ti[l]?ti[l]+' / ':'')+t});
+    if(T&&!Object.keys(ti).length)niveaux().forEach(l=>ti[l]=T);
+    z.ti={...ti,...z.ti}});
 }
 /* classe sans devoir en cours : elle prend le prochain de la synthèse (après le dernier rangé cette année scolaire) */
 function attribuer(){
-  const d=new Date(),deb=(d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01',avant=JSON.stringify(S);versSynthese();
+  const d=new Date(),deb=(d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01',avant=JSON.stringify(S);titresParNiveau();versSynthese();
   S.classes.forEach(c=>TYPES.forEach(({k})=>{const e=c[k]||{};if(numOf(e.num)||e.date||e.entr||String(e.titre||'').trim())return;
     const der=Math.max(0,...(c.hist||[]).filter(h=>h.k===k&&(!h.date||h.date>=deb)).map(h=>+h.num||0));
     const z=(S.zones||[]).filter(z=>z.k===k&&+z.num>der).sort(byNum)[0];if(z)c[k]={num:z.num};else if(e.etat)c[k]={}}));
@@ -319,7 +327,7 @@ function detail(id){
     const past=e.date&&diff(e.date)<0;
     return `<section class="ev ev-${t.k}"><h3>${esc(nm(t.k,e))}</h3>
       ${e.etat?`<span class="ze ze2 ${esc(e.etat)}">${ETATS[e.etat]||''}</span>`:''}
-      ${zs.length?`<label class="fl ch"><span>Devoir :</span><select data-ch="${t.k}">${z?'':`<option value="">${vide?'Choisir…':esc(nm(t.k,e))}</option>`}${zs.map(x=>`<option value="${esc(x.num)}"${x===z?' selected':''}>${esc(nm(t.k,x))}</option>`).join('')}</select></label>`:'<p class="note" style="margin:0;text-align:center">Aucun devoir de ce type dans la synthèse.</p>'}
+      ${zs.length?`<label class="fl ch"><span>Devoir :</span><select data-ch="${t.k}">${z?'':`<option value="">${vide?'Choisir…':esc(nm(t.k,e))}</option>`}${zs.map(x=>`<option value="${esc(x.num)}"${x===z?' selected':''}>${esc(nm(t.k,{num:x.num,titre:titreZ(x,nivOf(c))}))}</option>`).join('')}</select></label>`:'<p class="note" style="margin:0;text-align:center">Aucun devoir de ce type dans la synthèse.</p>'}
       <div class="dts"><div class="dc"><span>Entraînement</span><div class="dw${e.entr?' on':''}"><input type="date" aria-label="Date d'entraînement" data-k="${t.k}" data-f="entr" value="${esc(e.entr||'')}">${X(t.k,'entr',e.entr)}</div><button class="pri" data-today="${t.k}">Aujourd'hui</button></div>
       <div class="dc"><span>Test final</span><div class="dw${e.date?' on':''}"><input type="date" aria-label="Date du test final" data-k="${t.k}" data-f="date" value="${esc(e.date||'')}">${X(t.k,'date',e.date)}</div></div></div>
       ${(e.date&&diff(e.date)<=0)||(!z&&!vide)?`<div class="row">${e.date&&diff(e.date)<=0?`<button class="pri" data-arch="${t.k}">Test fait : ranger dans l'historique</button>`:''}${z?'':`<button class="lnk" data-clear="${t.k}">Effacer</button>`}</div>`:''}
@@ -341,11 +349,15 @@ function zones(neuf){ // neuf : type du devoir qui vient d'être créé, pour mo
   cur=null;view='zones';const nv=niveaux();
   $('view').innerHTML='<button class="sec back" id="back">‹ Toutes les classes</button><h1>Synthèse devoirs</h1>'+(nv.length?'':'<p class="note">Aucun niveau trouvé : le nom d’une classe doit commencer par son niveau (ex. 6e B).</p>')+TYPES.map(t=>{
     const zs=(S.zones||[]).filter(z=>z.k===t.k).reverse(),T=t.k==='auto'?'Auto':'Bilan'; // S.zones : le plus récent en premier ; à l'écran, le plus récent à droite
-    return `<section class="zs"><h2>${T}s</h2><div class="zt ev-${t.k}" data-t="${t.k}"><table><tr><th><button class="zp" data-zn="${t.k}" aria-label="Créer ${T}">+</button></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh"><button class="zm" data-zm="${esc(z.id)}" aria-label="Modifier ${n}">${n}${z.titre?`<small>${esc(z.titre)}</small>`:z.k==='bilan'?'<small class="none">+ titre</small>':''}</button><button class="zx" data-zx="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div></th>`}).join('')}<td></td></tr>${nv.map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=z.et[l]||'creer';return `<td><button class="ze ${v}" data-ze="${esc(z.id)}" data-l="${l}">${ZET[v]}</button></td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('');
+    return `<section class="zs"><h2>${T}s</h2><div class="zt ev-${t.k}" data-t="${t.k}"><table><tr><th><button class="zp" data-zn="${t.k}" aria-label="Créer ${T}">+</button></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh"><button class="zm" data-zm="${esc(z.id)}" aria-label="Modifier ${n}">${n}</button><button class="zx" data-zx="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div></th>`}).join('')}<td></td></tr>${nv.map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=z.et[l]||'creer';return `<td>${z.k==='bilan'?`<textarea class="zi" rows="1" data-zi="${esc(z.id)}" data-l="${l}" placeholder="Titre" enterkeyhint="done" aria-label="Titre du ${esc(nm(z.k,{num:z.num}))} en ${l}e">${esc(titreZ(z,l))}</textarea>`:''}<button class="ze ${v}" data-ze="${esc(z.id)}" data-l="${l}">${ZET[v]}</button></td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('');
   document.querySelectorAll('.zt').forEach((x,i)=>x.scrollLeft=x.dataset.t===neuf?x.scrollWidth:pos[i]||0);
   $('back').onclick=home;
   const get=id=>S.zones.find(z=>z.id===id);
   document.querySelectorAll('[data-zn]').forEach(b=>b.onclick=()=>openZn(b.dataset.zn));
+  const haut=x=>{x.style.height='auto';x.style.height=x.scrollHeight+'px'};
+  document.querySelectorAll('[data-zi]').forEach(x=>{haut(x);
+    x.oninput=()=>{const z=get(x.dataset.zi);if(/\n/.test(x.value))x.value=x.value.replace(/\s*\n\s*/g,' ');(z.ti=z.ti||{})[x.dataset.l]=x.value.trim();save();haut(x)};
+    x.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();x.blur()}}});
   document.querySelectorAll('[data-zm]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.zm);openZn(z.k,z)});
   document.querySelectorAll('[data-ze]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ze),l=b.dataset.l,o=Object.keys(ZET),v=o[(o.indexOf(z.et[l]||'creer')+1)%o.length];
     z.et[l]=v;save();b.className='ze '+v;b.textContent=ZET[v]});
@@ -356,14 +368,14 @@ function zones(neuf){ // neuf : type du devoir qui vient d'être créé, pour mo
 }
 const ZET={creer:'À créer',dispo:'Dispo',ligne:'En ligne'};
 let znK='auto',znZ=null; // znZ : devoir en cours de modification, sinon création
-function openZn(k,z){znK=k;znZ=z||null;$('znT').textContent=(z?'Modifier ':'Créer ')+(k==='auto'?'Auto':'Bilan');$('znOk').textContent=z?'Enregistrer':'Créer';$('znN').value=z?z.num:'';$('znI').value=z&&z.titre||'';$('znL').style.display=k==='bilan'?'':'none';$('znE').textContent='';$('zn').classList.add('on');$(z&&k==='bilan'?'znI':'znN').focus()}
+function openZn(k,z){znK=k;znZ=z||null;$('znT').textContent=(z?'Modifier ':'Créer ')+(k==='auto'?'Auto':'Bilan');$('znOk').textContent=z?'Enregistrer':'Créer';$('znN').value=z?z.num:'';$('znE').textContent='';$('zn').classList.add('on');$('znN').focus()}
 $('znNo').onclick=()=>$('zn').classList.remove('on');
 $('znN').oninput=()=>{$('znN').value=$('znN').value.replace(/\D/g,'')};
-$('znf').onsubmit=e=>{e.preventDefault();const num=numOf($('znN').value),k=znK,titre=k==='bilan'?$('znI').value.trim():'',autre=findZ(k,num);
+$('znf').onsubmit=e=>{e.preventDefault();const num=numOf($('znN').value),k=znK,autre=findZ(k,num);
   if(!num)return $('znE').textContent='Indiquez un numéro.';
   if(autre&&autre!==znZ)return $('znE').textContent=nm(k,{num})+' est déjà dans la synthèse.';
-  if(znZ){S.classes.forEach(c=>{if(zoneOf(c,k)===znZ)c[k].num=num});znZ.num=num;znZ.titre=titre}
-  else{const et={};niveaux().forEach(l=>et[l]='creer');S.zones=[{id:uid(),k,num,titre,et},...(S.zones||[])]}
+  if(znZ){S.classes.forEach(c=>{if(zoneOf(c,k)===znZ)c[k].num=num});znZ.num=num}
+  else{const et={};niveaux().forEach(l=>et[l]='creer');S.zones=[{id:uid(),k,num,et,ti:{}},...(S.zones||[])]}
   save();attribuer();document.activeElement.blur();$('zn').classList.remove('on');zones(znZ?undefined:k)};
 function nm(k,e){e=e||{};const n=String(e.num||'').trim(),ti=k==='bilan'?String(e.titre||'').trim():'';return (k==='auto'?'Auto':'Bilan')+(n?' '+n:'')+(ti?(n?' – ':' ')+ti:'')}
 function mig(){(S.classes||[]).forEach(c=>{[c.auto,c.bilan,...(c.hist||[])].forEach((e,i)=>{if(!e||'num' in e||!(e.titre))return;const k=i===0?'auto':i===1?'bilan':e.k;
@@ -633,7 +645,7 @@ async function applyImport(plan,keepDev,file){
   if(plan.dev&&!plan.dev.slice(1).some(isZ))S.zmig=0; // ancien fichier : ses devoirs entrent dans la synthèse
   if(plan.dev)plan.dev.slice(1).forEach(r=>{
     if(isZ(r)){const k=/auto/.test(norm(r[1]))?'auto':'bilan',num=numOf(r[3]),l=nivOf({name:r[0]}),s=norm(r[5]);if(!num||!l)return;
-      let z=findZ(k,num);if(!z)S.zones.push(z={id:uid(),k,num,titre:k==='bilan'?String(r[4]||'').trim():'',et:{}});z.et[l]=/dispo/.test(s)?'dispo':/ligne/.test(s)?'ligne':'creer';return}
+      let z=findZ(k,num);if(!z)S.zones.push(z={id:uid(),k,num,et:{},ti:{}});if(k==='bilan'&&String(r[4]||'').trim())z.ti[l]=String(r[4]).trim();z.et[l]=/dispo/.test(s)?'dispo':/ligne/.test(s)?'ligne':'creer';return}
     const c=S.classes.find(x=>ck(x.name)===ck(r[0]));if(!c)return;
     const k=/auto/.test(norm(r[1]))?'auto':/bilan/.test(norm(r[1]))?'bilan':null;if(!k)return;
     const e={num:String(r[3]||'').trim(),titre:String(r[4]||'').trim(),etat:/creer/.test(norm(r[5]))?'creer':/dispo/.test(norm(r[5]))?'dispo':/ligne/.test(norm(r[5]))?'ligne':'',entr:toISO(r[6]),date:toISO(r[7])};
@@ -727,7 +739,7 @@ async function buildOds(){
     TYPES.forEach(t=>{const e=devOf(c,t.k);if((e.date||e.entr||e.etat||String(e.num||'').trim()||String(e.titre||'').trim()))dev.push([c.name,t.k==='auto'?'Auto':'Bilan','en cours',String(e.num||''),String(e.titre||''),ETATS[e.etat]||'',dFR(e.entr),dFR(e.date)])});
     (c.hist||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(e=>dev.push([c.name,e.k==='auto'?'Auto':'Bilan','fait',String(e.num||''),String(e.titre||''),'',dFR(e.entr),dFR(e.date)]));
   });
-  (S.zones||[]).forEach(z=>niveaux().forEach(l=>dev.push([l+'e',z.k==='auto'?'Auto':'Bilan','synthèse',z.num,z.titre||'',ETATS[z.et[l]||'creer'],'',''])));
+  (S.zones||[]).forEach(z=>niveaux().forEach(l=>dev.push([l+'e',z.k==='auto'?'Auto':'Bilan','synthèse',z.num,titreZ(z,l),ETATS[z.et[l]||'creer'],'',''])));
   const sp=doc.getElementsByTagNameNS(O_NS,'spreadsheet')[0],lastT=[...sp.children].filter(x=>x.localName==='table').pop();
   const ref=lastT?lastT.nextSibling:null;
   sp.insertBefore(newTable(doc,SH_REM,rem),ref);sp.insertBefore(newTable(doc,SH_DEV,dev),ref);
