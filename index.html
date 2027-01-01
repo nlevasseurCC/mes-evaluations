@@ -171,7 +171,12 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .ze.creer{background:#d0021b;border-color:#d0021b;color:#fff}.ze.dispo{background:#15803d;border-color:#15803d;color:#fff}.ze.ligne{background:#fff;border-color:#8a94ab;color:#14213d}
 span.ze{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;font-weight:600}span.ze2{min-height:0}
 .ze.fait{background:none;border-color:transparent;color:#14213d;font-weight:600;font-size:16px}
-.zr{min-height:36px;font-size:15px}
+.at{border:2px solid var(--line);border-radius:18px;overflow:hidden}.at table{width:100%;border-collapse:collapse;table-layout:fixed}
+.at th,.at td{padding:10px 12px;border-bottom:2px solid var(--line);border-right:2px solid var(--line);text-align:center;vertical-align:top;overflow-wrap:anywhere}
+.at tr:last-child>*{border-bottom:0}.at tr>:last-child{border-right:0}.at th{font-size:20px}
+.aa{background:#dbeafe;color:#14213d}.ab{background:#fff4c2;color:#14213d}
+.ai{display:block;padding:5px 0;line-height:1.25}.ai b,.ai span{display:block}.ai b{font-weight:600}.ai span{font-size:15px;color:#5b6785}
+@media(max-width:600px){.at th,.at td{padding:8px 6px;font-size:15px}.at th{font-size:16px}.ai span{font-size:13px}}
 @media(max-width:600px){.zt th,.zt td{padding:6px}.zt tr>:first-child{min-width:62px;font-size:18px}.zh{font-size:18px;padding-left:6px}.zp{width:48px;height:48px}.ze{width:104px;font-size:15px}}
 </style>
 </head>
@@ -265,6 +270,7 @@ const archN=(c,k,num)=>(c.hist||[]).filter(h=>h.k===k&&numOf(h.num)===num&&(!h.d
 const faitZ=(z,l)=>{const cs=S.classes.filter(c=>nivOf(c)===l);return cs.length>0&&cs.every(c=>archN(c,z.k,z.num).some(h=>etatH(h)==='fait'))};
 const etatZ=(z,l)=>faitZ(z,l)?'fait':z.et[l]||'creer';
 function archiver(c,k,plus){const e=devOf(c,k),h={id:uid(),k,num:e.num||'',titre:e.titre||'',date:e.date||'',entr:e.entr||'',...plus};(c.hist=c.hist||[]).push(h);c[k]={};return h}
+const dJ=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(2,4);
 const byNum=(a,b)=>(+a.num||0)-(+b.num||0);
 /* une seule fois : les devoirs déjà notés dans les classes entrent dans la synthèse */
 function versSynthese(){
@@ -391,13 +397,14 @@ function zones(neuf){ // neuf : type du devoir qui vient d'être créé, pour mo
     S.classes.forEach(c=>{const k=z.k,e=c[k]||{};if(zoneOf(c,k)!==z)return;if(e.date||e.entr)archiver(c,k,{etat:et[nivOf(c)]||'creer'});else c[k]={}});
     S.zones=S.zones.filter(x=>x!==z);S.arch=[{...z,et,sup:today()},...(S.arch||[])];save();attribuer();zones();toast('Placé dans les archives')})});
 }
-/* ----- Archives de la synthèse : colonnes supprimées (S.arch) ----- */
+/* ----- Archives : devoirs archivés de chaque classe (c.hist), puis colonnes supprimées de la synthèse (S.arch), qu'on peut remettre ----- */
 const nivZ=l=>[...new Set(l.flatMap(z=>[...Object.keys(z.et||{}),...Object.keys(z.ti||{})]))].sort((a,b)=>b-a);
 function archives(){
   cur=null;view='arch';const A=S.arch||[];
-  $('view').innerHTML='<button class="sec back" id="back">‹ Synthèse devoirs</button><h1>Archives</h1>'+(A.length?'':'<p class="note">Les colonnes supprimées de la synthèse viendront se ranger ici.</p>')+TYPES.map(t=>{
-    const zs=A.filter(z=>z.k===t.k);if(!zs.length)return '';
-    return `<section class="zs"><h2>${t.k==='auto'?'Autos':'Bilans'}</h2><div class="zt ev-${t.k}"><table><tr><th></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh">${n}<button class="zx" data-ax="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div><button class="lnk zr" data-ar="${esc(z.id)}">Remettre</button></th>`}).join('')}<td></td></tr>${nivZ(zs).map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=z.et[l]||'creer';return `<td>${z.k==='bilan'?`<div class="zi">${esc(titreZ(z,l))||'—'}</div>`:''}<span class="ze ${v}">${v==='fait'?'FAIT':ZET[v]}</span></td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('');
+  // du plus ancien au plus récent ; sans date à la fin
+  const liste=(c,k)=>(c.hist||[]).filter(h=>h.k===k).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(h=>`<div class="ai"><b>${esc(nm(k,h))}</b><span>${h.date?esc(dJ(h.date)):'sans date'}${etatH(h)==='fait'?'':' · '+esc(ETATS[h.etat]||'')}</span></div>`).join('')||'<span class="ai">—</span>';
+  $('view').innerHTML='<button class="sec back" id="back">‹ Synthèse devoirs</button><h1>Archives</h1>'+(S.classes.filter(c=>(c.hist||[]).length).map(c=>`<section class="zs"><h2>${esc(c.name)}</h2><div class="at"><table><tr><th class="aa">Autos</th><th class="ab">Bilans</th></tr><tr><td class="aa">${liste(c,'auto')}</td><td class="ab">${liste(c,'bilan')}</td></tr></table></div></section>`).join('')||'<p class="note">Les devoirs faits viendront se ranger ici.</p>')
+    +(A.length?`<section class="hist"><h3>Colonnes supprimées de la synthèse</h3>${A.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<div class="td"><span class="t">${n}</span><button class="sec" data-ar="${esc(z.id)}">Remettre</button><button class="ic del" data-ax="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div>`}).join('')}</section>`:'');
   $('back').onclick=()=>zones();
   const get=id=>S.arch.find(z=>z.id===id),n=z=>nm(z.k,{num:z.num});
   document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ax);ask('Confirmer la suppression de « '+n(z)+' »',()=>{S.arch=S.arch.filter(x=>x!==z);save();archives()})});
@@ -426,7 +433,7 @@ function mig(){(S.classes||[]).forEach(c=>{[c.auto,c.bilan,...(c.hist||[])].forE
 function histHtml(c){
   const h=(c.hist||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return '<section class="hist"><h3>Archives</h3>'+(h.length?h.map(x=>{const t=TYPES.find(t=>t.k===x.k)||TYPES[0];
-    return `<div class="hi"><span class="dot" style="background:${t.c}"></span><span class="t">${esc(nm(x.k,x))}</span><button class="ic" data-hdel="${esc(x.id)}" aria-label="Supprimer ${esc(nm(x.k,x))}">✕</button><span class="d">${x.date?esc(x.date.slice(8,10)+'/'+x.date.slice(5,7)+'/'+x.date.slice(2,4)):'—'}</span></div>`}).join(''):'<p class="note" style="margin:0">Les devoirs faits viendront se ranger ici.</p>')+'</section>';
+    return `<div class="hi"><span class="dot" style="background:${t.c}"></span><span class="t">${esc(nm(x.k,x))}</span><button class="ic" data-hdel="${esc(x.id)}" aria-label="Supprimer ${esc(nm(x.k,x))}">✕</button><span class="d">${x.date?esc(dJ(x.date)):'—'}</span></div>`}).join(''):'<p class="note" style="margin:0">Les devoirs faits viendront se ranger ici.</p>')+'</section>';
 }
 function render(){mig();if(view==='zones')return zones();if(view==='arch')return archives();if(!cur||!cls(cur))return home();view==='dev'?detail(cur):view==='rem'?remarques(cur):view==='syn'?synthese(cur):classe(cur)}
 
