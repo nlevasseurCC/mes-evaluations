@@ -171,9 +171,9 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .ze.creer{background:#d0021b;border-color:#d0021b;color:#fff}.ze.dispo{background:#15803d;border-color:#15803d;color:#fff}.ze.ligne{background:#fff;border-color:#8a94ab;color:#14213d}
 span.ze{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;font-weight:600}span.ze2{min-height:0}
 .ze.fait{background:none;border-color:transparent;color:#14213d;font-weight:600;font-size:16px}
-.at{margin-top:20px;border:2px solid var(--line);border-radius:18px;overflow:hidden}.at table{width:100%;border-collapse:collapse;table-layout:fixed}
-.at th,.at td{padding:10px 12px;border-bottom:2px solid var(--line);border-right:2px solid var(--line);text-align:center;vertical-align:middle;overflow-wrap:anywhere}
-.at tr:last-child>*{border-bottom:0}.at tr>:last-child{border-right:0}.at th{font-size:20px}.at tr>:first-child{width:20%;background:var(--card)}
+.at{border:2px solid var(--line);border-radius:18px;overflow:hidden}.at table{width:100%;border-collapse:collapse;table-layout:fixed}
+.at th,.at td{padding:10px 12px;border-bottom:2px solid var(--line);border-right:2px solid var(--line);text-align:center;vertical-align:top;overflow-wrap:anywhere}
+.at tr:last-child>*{border-bottom:0}.at tr>:last-child{border-right:0}.at th{font-size:20px}
 .aa{background:#dbeafe;color:#14213d}.ab{background:#fff4c2;color:#14213d}
 .ai{display:block;padding:5px 0;line-height:1.25}.ai b,.ai span{display:block}.ai b{font-weight:600}.ai span{font-size:15px;color:#5b6785}
 @media(max-width:600px){.at th,.at td{padding:8px 6px;font-size:15px}.at th{font-size:16px}.ai span{font-size:13px}}
@@ -401,8 +401,9 @@ function zones(neuf){ // neuf : type du devoir qui vient d'être créé, pour mo
 const nivZ=l=>[...new Set(l.flatMap(z=>[...Object.keys(z.et||{}),...Object.keys(z.ti||{})]))].sort((a,b)=>b-a);
 function archives(){
   cur=null;view='arch';const A=S.arch||[];
-  const liste=(c,k)=>(c.hist||[]).filter(h=>h.k===k).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(h=>`<div class="ai"><b>${esc(nm(k,h))}</b><span>${h.date?esc(dJ(h.date)):'sans date'}${etatH(h)==='fait'?'':' · '+esc(ETATS[h.etat]||'')}</span></div>`).join('')||'<span class="ai">—</span>';
-  $('view').innerHTML='<button class="sec back" id="back">‹ Synthèse devoirs</button><h1>Archives</h1>'+(S.classes.length?`<div class="at"><table><tr><th>Classe</th><th class="aa">Autos</th><th class="ab">Bilans</th></tr>${S.classes.map(c=>`<tr><th>${esc(c.name)}</th><td class="aa">${liste(c,'auto')}</td><td class="ab">${liste(c,'bilan')}</td></tr>`).join('')}</table></div>`:'<p class="note">Aucune classe pour l’instant.</p>')
+  // du plus ancien au plus récent ; sans date à la fin
+  const liste=(c,k)=>(c.hist||[]).filter(h=>h.k===k).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(h=>`<div class="ai"><b>${esc(nm(k,h))}</b><span>${h.date?esc(dJ(h.date)):'sans date'}${etatH(h)==='fait'?'':' · '+esc(ETATS[h.etat]||'')}</span></div>`).join('')||'<span class="ai">—</span>';
+  $('view').innerHTML='<button class="sec back" id="back">‹ Synthèse devoirs</button><h1>Archives</h1>'+(S.classes.filter(c=>(c.hist||[]).length).map(c=>`<section class="zs"><h2>${esc(c.name)}</h2><div class="at"><table><tr><th class="aa">Autos</th><th class="ab">Bilans</th></tr><tr><td class="aa">${liste(c,'auto')}</td><td class="ab">${liste(c,'bilan')}</td></tr></table></div></section>`).join('')||'<p class="note">Les devoirs faits viendront se ranger ici.</p>')
     +(A.length?`<section class="hist"><h3>Colonnes supprimées de la synthèse</h3>${A.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<div class="td"><span class="t">${n}</span><button class="sec" data-ar="${esc(z.id)}">Remettre</button><button class="ic del" data-ax="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div>`}).join('')}</section>`:'');
   $('back').onclick=()=>zones();
   const get=id=>S.arch.find(z=>z.id===id),n=z=>nm(z.k,{num:z.num});
