@@ -174,7 +174,7 @@ span.ze{display:inline-flex;align-items:center;justify-content:center;min-height
 .at{border:2px solid var(--line);border-radius:18px;overflow:hidden}.at table{width:100%;border-collapse:collapse;table-layout:fixed}
 .at th,.at td{padding:10px 12px;border-bottom:2px solid var(--line);border-right:2px solid var(--line);text-align:center;vertical-align:top;overflow-wrap:anywhere}
 .at tr:last-child>*{border-bottom:0}.at tr>:last-child{border-right:0}.at th{font-size:20px}
-.aa{background:#dbeafe;color:#14213d}.ab{background:#fff4c2;color:#14213d}
+.at{--line:#86c286;background:#e4f6e4;color:#14213d}.at th{background:#a8d8a8}.ah{margin-top:44px}
 .ai{display:block;padding:5px 0;line-height:1.25}.ai b,.ai span{display:block}.ai b{font-weight:600}.ai span{font-size:15px;color:#5b6785}
 @media(max-width:600px){.at th,.at td{padding:8px 6px;font-size:15px}.at th{font-size:16px}.ai span{font-size:13px}}
 @media(max-width:600px){.zt th,.zt td{padding:6px}.zt tr>:first-child{min-width:62px;font-size:18px}.zh{font-size:18px;padding-left:6px}.zp{width:48px;height:48px}.ze{width:104px;font-size:15px}}
@@ -377,16 +377,17 @@ function detail(id){
 function zones(neuf){ // neuf : type du devoir qui vient d'être créé, pour montrer sa colonne
   const pos=view==='zones'?[...document.querySelectorAll('.zt')].map(x=>x.scrollLeft):[];
   cur=null;view='zones';const nv=niveaux();
-  $('view').innerHTML='<div class="row"><button class="sec back" id="back">‹ Toutes les classes</button><button class="sec back lo2" id="goA">Archives</button></div><h1>Synthèse devoirs</h1>'+(nv.length?'':'<p class="note">Aucun niveau trouvé : le nom d’une classe doit commencer par son niveau (ex. 6e B).</p>')+TYPES.map(t=>{
+  $('view').innerHTML='<button class="sec back" id="back">‹ Toutes les classes</button><h1>Synthèse devoirs</h1>'+(nv.length?'':'<p class="note">Aucun niveau trouvé : le nom d’une classe doit commencer par son niveau (ex. 6e B).</p>')+TYPES.map(t=>{
     const zs=(S.zones||[]).filter(z=>z.k===t.k).reverse(),T=t.k==='auto'?'Auto':'Bilan'; // S.zones : le plus récent en premier ; à l'écran, le plus récent à droite
-    return `<section class="zs"><h2>${T}s</h2><div class="zt ev-${t.k}" data-t="${t.k}"><table><tr><th><button class="zp" data-zn="${t.k}" aria-label="Créer ${T}">+</button></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh"><button class="zm" data-zm="${esc(z.id)}" aria-label="Modifier ${n}">${n}</button><button class="zx" data-zx="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div></th>`}).join('')}<td></td></tr>${nv.map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=etatZ(z,l);return `<td>${z.k==='bilan'?`<textarea class="zi" rows="1" data-zi="${esc(z.id)}" data-l="${l}" placeholder="Titre" enterkeyhint="done" aria-label="Titre du ${esc(nm(z.k,{num:z.num}))} en ${l}e">${esc(titreZ(z,l))}</textarea>`:''}${v==='fait'?'<span class="ze fait">FAIT</span>':`<button class="ze ${v}" data-ze="${esc(z.id)}" data-l="${l}">${ZET[v]}</button>`}</td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('');
+    return `<section class="zs"><h2>${T}s</h2><div class="zt ev-${t.k}" data-t="${t.k}"><table><tr><th><button class="zp" data-zn="${t.k}" aria-label="Créer ${T}">+</button></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh"><button class="zm" data-zm="${esc(z.id)}" aria-label="Modifier ${n}">${n}</button><button class="zx" data-zx="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div></th>`}).join('')}<td></td></tr>${nv.map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=etatZ(z,l);return `<td>${z.k==='bilan'?`<textarea class="zi" rows="1" data-zi="${esc(z.id)}" data-l="${l}" placeholder="Titre" enterkeyhint="done" aria-label="Titre du ${esc(nm(z.k,{num:z.num}))} en ${l}e">${esc(titreZ(z,l))}</textarea>`:''}${v==='fait'?'<span class="ze fait">FAIT</span>':`<button class="ze ${v}" data-ze="${esc(z.id)}" data-l="${l}">${ZET[v]}</button>`}</td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('')+'<div id="arch">'+archHtml()+'</div>';
   document.querySelectorAll('.zt').forEach((x,i)=>x.scrollLeft=x.dataset.t===neuf?x.scrollWidth:pos[i]||0);
-  $('back').onclick=home;$('goA').onclick=archives;
+  $('back').onclick=home;archActions();
   const get=id=>S.zones.find(z=>z.id===id);
   document.querySelectorAll('[data-zn]').forEach(b=>b.onclick=()=>openZn(b.dataset.zn));
   const haut=x=>{x.style.height='auto';x.style.height=x.scrollHeight+'px'};
   document.querySelectorAll('[data-zi]').forEach(x=>{haut(x);
     x.oninput=()=>{const z=get(x.dataset.zi);if(/\n/.test(x.value))x.value=x.value.replace(/\s*\n\s*/g,' ');(z.ti=z.ti||{})[x.dataset.l]=x.value.trim();S.classes.forEach(c=>{if(nivOf(c)===x.dataset.l)archN(c,z.k,z.num).forEach(h=>h.titre=x.value.trim())});save();haut(x)};
+    x.onchange=()=>{$('arch').innerHTML=archHtml();archActions()}; // un titre corrigé se voit aussi dans les archives
     x.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();x.blur()}}});
   document.querySelectorAll('[data-zm]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.zm);openZn(z.k,z)});
   document.querySelectorAll('[data-ze]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ze),l=b.dataset.l,o=Object.keys(ZET),v=o[(o.indexOf(z.et[l]||'creer')+1)%o.length];
@@ -399,15 +400,16 @@ function zones(neuf){ // neuf : type du devoir qui vient d'être créé, pour mo
 }
 /* ----- Archives : devoirs archivés de chaque classe (c.hist), puis colonnes supprimées de la synthèse (S.arch), qu'on peut remettre ----- */
 const nivZ=l=>[...new Set(l.flatMap(z=>[...Object.keys(z.et||{}),...Object.keys(z.ti||{})]))].sort((a,b)=>b-a);
-function archives(){
-  cur=null;view='arch';const A=S.arch||[];
+function archHtml(){
+  const A=S.arch||[];
   // du plus ancien au plus récent ; sans date à la fin
   const liste=(c,k)=>(c.hist||[]).filter(h=>h.k===k).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(h=>`<div class="ai"><b>${esc(nm(k,h))}</b><span>${h.date?esc(dJ(h.date)):'sans date'}${etatH(h)==='fait'?'':' · '+esc(ETATS[h.etat]||'')}</span></div>`).join('')||'<span class="ai">—</span>';
-  $('view').innerHTML='<button class="sec back" id="back">‹ Synthèse devoirs</button><h1>Archives</h1>'+(S.classes.filter(c=>(c.hist||[]).length).map(c=>`<section class="zs"><h2>${esc(c.name)}</h2><div class="at"><table><tr><th class="aa">Autos</th><th class="ab">Bilans</th></tr><tr><td class="aa">${liste(c,'auto')}</td><td class="ab">${liste(c,'bilan')}</td></tr></table></div></section>`).join('')||'<p class="note">Les devoirs faits viendront se ranger ici.</p>')
+  return '<h1 class="ah">Archives</h1>'+(S.classes.filter(c=>(c.hist||[]).length).map(c=>`<section class="zs"><h2>${esc(c.name)}</h2><div class="at"><table><tr><th>Autos</th><th>Bilans</th></tr><tr><td>${liste(c,'auto')}</td><td>${liste(c,'bilan')}</td></tr></table></div></section>`).join('')||'<p class="note">Les devoirs faits viendront se ranger ici.</p>')
     +(A.length?`<section class="hist"><h3>Colonnes supprimées de la synthèse</h3>${A.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<div class="td"><span class="t">${n}</span><button class="sec" data-ar="${esc(z.id)}">Remettre</button><button class="ic del" data-ax="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div>`}).join('')}</section>`:'');
-  $('back').onclick=()=>zones();
+}
+function archActions(){
   const get=id=>S.arch.find(z=>z.id===id),n=z=>nm(z.k,{num:z.num});
-  document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ax);ask('Confirmer la suppression de « '+n(z)+' »',()=>{S.arch=S.arch.filter(x=>x!==z);save();archives()})});
+  document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ax);ask('Confirmer la suppression de « '+n(z)+' »',()=>{S.arch=S.arch.filter(x=>x!==z);save();zones()})});
   document.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ar);if(findZ(z.k,z.num))return toast(n(z)+' est déjà dans la synthèse');
     const {sup,...y}=z;y.et={...z.et};for(const l in y.et)if(y.et[l]==='fait')y.et[l]='ligne';
     S.arch=S.arch.filter(x=>x!==z);S.zones=[y,...(S.zones||[])];
@@ -435,7 +437,7 @@ function histHtml(c){
   return '<section class="hist"><h3>Archives</h3>'+(h.length?h.map(x=>{const t=TYPES.find(t=>t.k===x.k)||TYPES[0];
     return `<div class="hi"><span class="dot" style="background:${t.c}"></span><span class="t">${esc(nm(x.k,x))}</span><button class="ic" data-hdel="${esc(x.id)}" aria-label="Supprimer ${esc(nm(x.k,x))}">✕</button><span class="d">${x.date?esc(dJ(x.date)):'—'}</span></div>`}).join(''):'<p class="note" style="margin:0">Les devoirs faits viendront se ranger ici.</p>')+'</section>';
 }
-function render(){mig();if(view==='zones')return zones();if(view==='arch')return archives();if(!cur||!cls(cur))return home();view==='dev'?detail(cur):view==='rem'?remarques(cur):view==='syn'?synthese(cur):classe(cur)}
+function render(){mig();if(view==='zones')return zones();if(!cur||!cls(cur))return home();view==='dev'?detail(cur):view==='rem'?remarques(cur):view==='syn'?synthese(cur):classe(cur)}
 
 function list(){
   $('list').innerHTML=S.classes.map((c,i)=>`<div class="li" style="margin-bottom:8px"><input type="text" data-i="${i}" value="${esc(c.name)}" aria-label="Nom de la classe"><button class="ic" data-up="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button class="ic del" data-del="${i}" aria-label="Supprimer">Suppr.</button></div>`).join('')||'<p class="note">Ajoutez votre première classe ci-dessous.</p>';
