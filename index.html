@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="vignette-180.png">
 <link rel="icon" href="vignette-192.png">
 <title>Mes évaluations</title>
-<meta name="claude:search" content="Application simple pour enseignant qui liste ses classes. Pour chaque classe : les deux prochaines évaluations (test d'automatismes et bilan de chapitre) avec dates et historique, et le suivi des vignettes données aux élèves (codes rouges ou verts) avec la liste des signatures à voir. Import et export du fichier de notes en tableur, et page de synthèse par élève et par trimestre. Tout reste sur l'appareil. Grandes tuiles tactiles pensées pour iPad, façon carnet de bord de classe.">
+<meta name="claude:search" content="Application simple pour enseignant qui liste ses classes. Pour chaque classe : les deux prochaines évaluations (test d'automatismes et bilan de chapitre) avec dates et archives, et le suivi des vignettes données aux élèves (codes rouges ou verts) avec la liste des signatures à voir. Import et export du fichier de notes en tableur, et page de synthèse par élève et par trimestre. Tout reste sur l'appareil. Grandes tuiles tactiles pensées pour iPad, façon carnet de bord de classe.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0e1424);--card:light-dark(#fff,#17203a);--ink:light-dark(#14213d,#eef2fb);--mute:light-dark(#5b6785,#a3aecb);--band:light-dark(#2f4bd8,#1d2f8f);--acc:#ff5a3c;--ok:light-dark(#11795a,#4fd1a5);--line:light-dark(#dfe4f0,#2a3558)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -70,7 +70,8 @@ main{padding:max(20px,env(safe-area-inset-top)) 0 60px}
 .fl{display:flex;align-items:flex-start;gap:10px}
 .fl>span:first-child{font-weight:600;line-height:48px;white-space:nowrap}
 .ev h3{line-height:1.2}.ze2{align-self:center;width:auto!important;padding:6px 22px!important;border-radius:99px;font-weight:600}
-.ch{justify-content:center}.ch select{font:inherit;color:inherit;min-height:48px;min-width:9em;max-width:100%;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px}
+.fl.ch{justify-content:center;align-items:center}.fl.ch>span:first-child{padding:0;line-height:1.2;font-size:17px}
+.ch select{-webkit-appearance:none;appearance:none;line-height:1.2;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2314213d' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center!important;padding-right:36px!important;margin:0;font:inherit;color:inherit;min-height:48px;min-width:9em;max-width:100%;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px}
 .dts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .dc{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .dc>span{font-weight:600;text-align:center}
@@ -168,6 +169,9 @@ button.chip.on{outline:4px solid var(--ink);outline-offset:3px}
 .zx{min-width:44px;padding:0;background:none;color:#d0021b;font-size:22px}
 .ze{width:130px;padding:0 6px;border:2px solid}
 .ze.creer{background:#d0021b;border-color:#d0021b;color:#fff}.ze.dispo{background:#15803d;border-color:#15803d;color:#fff}.ze.ligne{background:#fff;border-color:#8a94ab;color:#14213d}
+span.ze{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;font-weight:600}span.ze2{min-height:0}
+.ze.fait{background:none;border-color:transparent;color:#14213d;font-weight:600;font-size:16px}
+.zr{min-height:36px;font-size:15px}
 @media(max-width:600px){.zt th,.zt td{padding:6px}.zt tr>:first-child{min-width:62px;font-size:18px}.zh{font-size:18px;padding-left:6px}.zp{width:48px;height:48px}.ze{width:104px;font-size:15px}}
 </style>
 </head>
@@ -243,7 +247,7 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function syncNote(){$('sync').textContent='Toutes les données restent sur cet appareil : rien n’est enregistré en ligne.'}
 
 function cls(id){return S.classes.find(c=>c.id===id)}
-const ETATS={creer:'À créer',dispo:'Disponible',ligne:'En ligne'};
+const ETATS={creer:'À créer',dispo:'Disponible',ligne:'En ligne',fait:'FAIT'};
 /* Synthèse devoirs : S.zones=[{id,k,num,et:{niveau:état},ti:{niveau:titre}}] (ti : bilans). Numéro, titre et état se saisissent uniquement là ;
    une classe garde seulement le numéro du devoir en cours (c.auto.num / c.bilan.num) et ses dates. */
 const nivOf=c=>(String(c.name).match(/^\s*(\d)/)||[])[1]||'';
@@ -253,6 +257,14 @@ const findZ=(k,num)=>numOf(num)?(S.zones||[]).find(z=>z.k===k&&z.num===numOf(num
 const zoneOf=(c,k)=>findZ(k,(c[k]||{}).num);
 const titreZ=(z,l)=>(z.ti||{})[l]||'';
 const devOf=(c,k)=>{const e=c[k]||{},z=zoneOf(c,k);return z?{...e,num:z.num,titre:titreZ(z,nivOf(c)),etat:nivOf(c)?z.et[nivOf(c)]||'creer':''}:e};
+/* Archives d'une classe : c.hist. Un devoir archivé est « FAIT », sauf s'il vient d'une colonne supprimée avant son test (h.etat). */
+const debutAnnee=()=>{const d=new Date();return(d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01'};
+const etatH=h=>h.etat&&!(h.date&&diff(h.date)<0)?h.etat:'fait';
+const archN=(c,k,num)=>(c.hist||[]).filter(h=>h.k===k&&numOf(h.num)===num&&(!h.date||h.date>=debutAnnee()));
+/* dans la synthèse, un niveau est « FAIT » quand toutes ses classes ont fait le devoir */
+const faitZ=(z,l)=>{const cs=S.classes.filter(c=>nivOf(c)===l);return cs.length>0&&cs.every(c=>archN(c,z.k,z.num).some(h=>etatH(h)==='fait'))};
+const etatZ=(z,l)=>faitZ(z,l)?'fait':z.et[l]||'creer';
+function archiver(c,k,plus){const e=devOf(c,k),h={id:uid(),k,num:e.num||'',titre:e.titre||'',date:e.date||'',entr:e.entr||'',...plus};(c.hist=c.hist||[]).push(h);c[k]={};return h}
 const byNum=(a,b)=>(+a.num||0)-(+b.num||0);
 /* une seule fois : les devoirs déjà notés dans les classes entrent dans la synthèse */
 function versSynthese(){
@@ -272,7 +284,9 @@ function titresParNiveau(){
 }
 /* classe sans devoir en cours : elle prend le prochain de la synthèse (après le dernier rangé cette année scolaire) */
 function attribuer(){
-  const d=new Date(),deb=(d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01',avant=JSON.stringify(S);titresParNiveau();versSynthese();
+  const deb=debutAnnee(),avant=JSON.stringify(S);titresParNiveau();versSynthese();
+  // test final passé : le devoir part tout seul dans les archives
+  S.classes.forEach(c=>TYPES.forEach(({k})=>{const e=c[k];if(e&&e.date&&diff(e.date)<0)archiver(c,k)}));
   S.classes.forEach(c=>TYPES.forEach(({k})=>{const e=c[k]||{};if(numOf(e.num)||e.date||e.entr||String(e.titre||'').trim())return;
     const der=Math.max(0,...(c.hist||[]).filter(h=>h.k===k&&(!h.date||h.date>=deb)).map(h=>+h.num||0));
     const z=(S.zones||[]).filter(z=>z.k===k&&+z.num>der).sort(byNum)[0];if(z)c[k]={num:z.num};else if(e.etat)c[k]={}}));
@@ -317,54 +331,82 @@ function menu(id){
   $('mTitle').textContent=c.name;$('menu').classList.add('on');
   $('mOpen').onclick=()=>{$('menu').classList.remove('on');classe(id)};
   $('mMove').onclick=()=>{$('menu').classList.remove('on');moving=true;home()};
-  $('mDel').onclick=()=>{$('menu').classList.remove('on');ask('Supprimer définitivement la classe '+c.name+', ses évaluations et son historique ?',()=>{S.classes=S.classes.filter(x=>x!==c);delL(c.id);save();home();toast('Classe supprimée')})};
+  $('mDel').onclick=()=>{$('menu').classList.remove('on');ask('Supprimer définitivement la classe '+c.name+', ses évaluations et ses archives ?',()=>{S.classes=S.classes.filter(x=>x!==c);delL(c.id);save();home();toast('Classe supprimée')})};
 }
+let SEL={}; // devoir archivé affiché dans la page d'une classe, par type
 function detail(id){
   const c=cls(id);if(!c)return home();cur=id;view='dev';mig();
   const X=(k,f,v)=>v?`<button type="button" class="dx" data-dx="${k}" data-f="${f}" aria-label="Supprimer la date ${f==='entr'?"d'entraînement":'du test final'}">✕</button>`:'';
   $('view').innerHTML='<div class="row"><button class="sec back" id="back">‹ '+esc(c.name)+'</button><button class="sec back lo2" id="goZ">Synthèse devoirs</button></div><h1>Devoirs – '+esc(c.name)+'</h1><div class="evs">'+TYPES.map(t=>{
-    const e=devOf(c,t.k),z=zoneOf(c,t.k),zs=(S.zones||[]).filter(x=>x.k===t.k).sort(byNum),vide=!nm(t.k,e).includes(' ');
-    const past=e.date&&diff(e.date)<0;
+    const hs=(c.hist||[]).filter(h=>h.k===t.k).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),h=hs.find(x=>x.id===SEL[t.k]);
+    const e=h?{...h,etat:etatH(h)}:devOf(c,t.k),z=zoneOf(c,t.k),vide=!nm(t.k,c[t.k]).includes(' ');
+    const zs=(S.zones||[]).filter(x=>x.k===t.k&&(x===z||!archN(c,t.k,x.num).length)).sort(byNum);
     return `<section class="ev ev-${t.k}"><h3>${esc(nm(t.k,e))}</h3>
       ${e.etat?`<span class="ze ze2 ${esc(e.etat)}">${ETATS[e.etat]||''}</span>`:''}
-      ${zs.length?`<label class="fl ch"><span>Devoir :</span><select data-ch="${t.k}">${z?'':`<option value="">${vide?'Choisir…':esc(nm(t.k,e))}</option>`}${zs.map(x=>`<option value="${esc(x.num)}"${x===z?' selected':''}>${esc(nm(t.k,{num:x.num,titre:titreZ(x,nivOf(c))}))}</option>`).join('')}</select></label>`:'<p class="note" style="margin:0;text-align:center">Aucun devoir de ce type dans la synthèse.</p>'}
+      ${zs.length||hs.length||!vide?`<label class="fl ch"><span>Devoir :</span><select data-ch="${t.k}">${z&&!h?'':`<option value="">${vide?'Choisir…':esc(nm(t.k,devOf(c,t.k)))}</option>`}${zs.map(x=>`<option value="z${esc(x.num)}"${x===z&&!h?' selected':''}>${esc(nm(t.k,{num:x.num,titre:titreZ(x,nivOf(c))}))}</option>`).join('')}${hs.length?`<optgroup label="Archives">${hs.map(x=>`<option value="h${esc(x.id)}"${x===h?' selected':''}>${esc(nm(t.k,x))}${x.date?' ('+esc(dS(x.date))+')':''}</option>`).join('')}</optgroup>`:''}</select></label>`:'<p class="note" style="margin:0;text-align:center">Aucun devoir de ce type dans la synthèse.</p>'}
       <div class="dts"><div class="dc"><span>Entraînement</span><div class="dw${e.entr?' on':''}"><input type="date" aria-label="Date d'entraînement" data-k="${t.k}" data-f="entr" value="${esc(e.entr||'')}">${X(t.k,'entr',e.entr)}</div><button class="pri" data-today="${t.k}">Aujourd'hui</button></div>
       <div class="dc"><span>Test final</span><div class="dw${e.date?' on':''}"><input type="date" aria-label="Date du test final" data-k="${t.k}" data-f="date" value="${esc(e.date||'')}">${X(t.k,'date',e.date)}</div></div></div>
-      ${(e.date&&diff(e.date)<=0)||(!z&&!vide)?`<div class="row">${e.date&&diff(e.date)<=0?`<button class="pri" data-arch="${t.k}">Test fait : ranger dans l'historique</button>`:''}${z?'':`<button class="lnk" data-clear="${t.k}">Effacer</button>`}</div>`:''}
+      ${!h&&!z&&!vide?`<div class="row"><button class="lnk" data-clear="${t.k}">Effacer</button></div>`:''}
     </section>`}).join('')+'</div>'+histHtml(c)+'<div class="row" style="margin-top:28px"><button class="danger" id="delCls">Supprimer la classe '+esc(c.name)+'</button></div>';
   $('back').onclick=()=>classe(id);$('goZ').onclick=()=>zones();
-  const set=(k,f,v)=>{c[k]=c[k]||{};c[k][f]=v;save()};
+  const set=(k,f,v)=>{
+    const h=(c.hist||[]).find(x=>x.id===SEL[k]),n=k==='auto'?'Auto':'Bilan';
+    if(h){h[f]=v;
+      if(f==='date'&&v&&diff(v)>=0){const e=c[k]||{}; // test reporté : le devoir archivé redevient le devoir en cours
+        if(e.date||e.entr)toast('Un autre '+n+' a déjà des dates : celui-ci reste dans les archives');
+        else{c.hist=c.hist.filter(x=>x!==h);c[k]={num:h.num,titre:h.titre,etat:h.etat||'ligne',date:h.date,entr:h.entr};SEL[k]=null;toast(nm(k,{num:h.num})+' est de nouveau en cours')}}
+      return save()}
+    c[k]=c[k]||{};c[k][f]=v;
+    if(f==='date'&&v&&diff(v)<0){const a=archiver(c,k);SEL[k]=a.id;toast(nm(k,{num:a.num})+' : FAIT, placé dans les archives')}
+    save()};
   document.querySelectorAll('.ev input').forEach(i=>i.onchange=()=>{set(i.dataset.k,i.dataset.f,i.value);detail(id)});
-  document.querySelectorAll('[data-ch]').forEach(x=>x.onchange=()=>{if(x.value){const k=x.dataset.ch,e=c[k]||{};c[k]={num:x.value,date:e.date||'',entr:e.entr||''};save()}detail(id)});
+  document.querySelectorAll('[data-ch]').forEach(x=>x.onchange=()=>{const k=x.dataset.ch,v=x.value.slice(1),e=c[k]||{};if(x.value[0]==='h')SEL[k]=v;else{SEL[k]=null;if(v&&v!==e.num){c[k]={num:v,date:e.date||'',entr:e.entr||''};save()}}detail(id)});
   document.querySelectorAll('[data-today]').forEach(b=>b.onclick=()=>{set(b.dataset.today,'entr',today());toast("Entraînement noté aujourd'hui");detail(id)});
-  document.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{set(b.dataset.dx,b.dataset.f,'');toast('Date supprimée');detail(id)});
-  document.querySelectorAll('[data-arch]').forEach(b=>b.onclick=()=>{const k=b.dataset.arch,e=devOf(c,k);c.hist=c.hist||[];c.hist.push({id:uid(),k,num:e.num||'',titre:e.titre||'',date:e.date||'',entr:e.entr||''});c[k]={};save();toast("Rangée dans l'historique");detail(id)});
-  document.querySelectorAll('[data-hdel]').forEach(b=>b.onclick=()=>ask("Retirer cette évaluation de l'historique ?",()=>{c.hist=c.hist.filter(h=>h.id!==b.dataset.hdel);save();detail(id)}));
-  $('delCls').onclick=()=>ask('Supprimer définitivement la classe '+c.name+', ses évaluations et son historique ?',()=>{S.classes=S.classes.filter(x=>x!==c);delL(c.id);save();home();toast('Classe supprimée')});
+  document.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{set(b.dataset.dx,b.dataset.f,'');detail(id);toast('Date supprimée')});
+  document.querySelectorAll('[data-hdel]').forEach(b=>b.onclick=()=>ask('Confirmer la suppression de « '+(h=>nm(h.k,h))(c.hist.find(h=>h.id===b.dataset.hdel))+' »',()=>{c.hist=c.hist.filter(h=>h.id!==b.dataset.hdel);save();detail(id)}));
+  $('delCls').onclick=()=>ask('Supprimer définitivement la classe '+c.name+', ses évaluations et ses archives ?',()=>{S.classes=S.classes.filter(x=>x!==c);delL(c.id);save();home();toast('Classe supprimée')});
   document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>ask('Effacer cette évaluation pour '+c.name+' ?',()=>{c[b.dataset.clear]={};save();detail(id)}));
 }
 /* ----- Page Synthèse devoirs ----- */
 function zones(neuf){ // neuf : type du devoir qui vient d'être créé, pour montrer sa colonne
   const pos=view==='zones'?[...document.querySelectorAll('.zt')].map(x=>x.scrollLeft):[];
   cur=null;view='zones';const nv=niveaux();
-  $('view').innerHTML='<button class="sec back" id="back">‹ Toutes les classes</button><h1>Synthèse devoirs</h1>'+(nv.length?'':'<p class="note">Aucun niveau trouvé : le nom d’une classe doit commencer par son niveau (ex. 6e B).</p>')+TYPES.map(t=>{
+  $('view').innerHTML='<div class="row"><button class="sec back" id="back">‹ Toutes les classes</button><button class="sec back lo2" id="goA">Archives</button></div><h1>Synthèse devoirs</h1>'+(nv.length?'':'<p class="note">Aucun niveau trouvé : le nom d’une classe doit commencer par son niveau (ex. 6e B).</p>')+TYPES.map(t=>{
     const zs=(S.zones||[]).filter(z=>z.k===t.k).reverse(),T=t.k==='auto'?'Auto':'Bilan'; // S.zones : le plus récent en premier ; à l'écran, le plus récent à droite
-    return `<section class="zs"><h2>${T}s</h2><div class="zt ev-${t.k}" data-t="${t.k}"><table><tr><th><button class="zp" data-zn="${t.k}" aria-label="Créer ${T}">+</button></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh"><button class="zm" data-zm="${esc(z.id)}" aria-label="Modifier ${n}">${n}</button><button class="zx" data-zx="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div></th>`}).join('')}<td></td></tr>${nv.map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=z.et[l]||'creer';return `<td>${z.k==='bilan'?`<textarea class="zi" rows="1" data-zi="${esc(z.id)}" data-l="${l}" placeholder="Titre" enterkeyhint="done" aria-label="Titre du ${esc(nm(z.k,{num:z.num}))} en ${l}e">${esc(titreZ(z,l))}</textarea>`:''}<button class="ze ${v}" data-ze="${esc(z.id)}" data-l="${l}">${ZET[v]}</button></td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('');
+    return `<section class="zs"><h2>${T}s</h2><div class="zt ev-${t.k}" data-t="${t.k}"><table><tr><th><button class="zp" data-zn="${t.k}" aria-label="Créer ${T}">+</button></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh"><button class="zm" data-zm="${esc(z.id)}" aria-label="Modifier ${n}">${n}</button><button class="zx" data-zx="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div></th>`}).join('')}<td></td></tr>${nv.map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=etatZ(z,l);return `<td>${z.k==='bilan'?`<textarea class="zi" rows="1" data-zi="${esc(z.id)}" data-l="${l}" placeholder="Titre" enterkeyhint="done" aria-label="Titre du ${esc(nm(z.k,{num:z.num}))} en ${l}e">${esc(titreZ(z,l))}</textarea>`:''}${v==='fait'?'<span class="ze fait">FAIT</span>':`<button class="ze ${v}" data-ze="${esc(z.id)}" data-l="${l}">${ZET[v]}</button>`}</td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('');
   document.querySelectorAll('.zt').forEach((x,i)=>x.scrollLeft=x.dataset.t===neuf?x.scrollWidth:pos[i]||0);
-  $('back').onclick=home;
+  $('back').onclick=home;$('goA').onclick=archives;
   const get=id=>S.zones.find(z=>z.id===id);
   document.querySelectorAll('[data-zn]').forEach(b=>b.onclick=()=>openZn(b.dataset.zn));
   const haut=x=>{x.style.height='auto';x.style.height=x.scrollHeight+'px'};
   document.querySelectorAll('[data-zi]').forEach(x=>{haut(x);
-    x.oninput=()=>{const z=get(x.dataset.zi);if(/\n/.test(x.value))x.value=x.value.replace(/\s*\n\s*/g,' ');(z.ti=z.ti||{})[x.dataset.l]=x.value.trim();save();haut(x)};
+    x.oninput=()=>{const z=get(x.dataset.zi);if(/\n/.test(x.value))x.value=x.value.replace(/\s*\n\s*/g,' ');(z.ti=z.ti||{})[x.dataset.l]=x.value.trim();S.classes.forEach(c=>{if(nivOf(c)===x.dataset.l)archN(c,z.k,z.num).forEach(h=>h.titre=x.value.trim())});save();haut(x)};
     x.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();x.blur()}}});
   document.querySelectorAll('[data-zm]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.zm);openZn(z.k,z)});
   document.querySelectorAll('[data-ze]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ze),l=b.dataset.l,o=Object.keys(ZET),v=o[(o.indexOf(z.et[l]||'creer')+1)%o.length];
     z.et[l]=v;save();b.className='ze '+v;b.textContent=ZET[v]});
-  document.querySelectorAll('[data-zx]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.zx);ask('Supprimer '+nm(z.k,{num:z.num})+' de la synthèse ?',()=>{
-    // une classe qui a déjà des dates garde ce devoir ; les autres passeront au suivant
-    S.classes.forEach(c=>{const k=z.k;if(zoneOf(c,k)===z)c[k]=c[k].date||c[k].entr?devOf(c,k):{}});
-    S.zones=S.zones.filter(x=>x!==z);save();attribuer();zones()})});
+  document.querySelectorAll('[data-zx]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.zx);ask('Placer '+nm(z.k,{num:z.num})+' dans les archives ?',()=>{
+    const et={};niveaux().forEach(l=>et[l]=etatZ(z,l));
+    // une classe qui a déjà des dates archive son devoir avec elles ; les autres passeront au suivant
+    S.classes.forEach(c=>{const k=z.k,e=c[k]||{};if(zoneOf(c,k)!==z)return;if(e.date||e.entr)archiver(c,k,{etat:et[nivOf(c)]||'creer'});else c[k]={}});
+    S.zones=S.zones.filter(x=>x!==z);S.arch=[{...z,et,sup:today()},...(S.arch||[])];save();attribuer();zones();toast('Placé dans les archives')})});
+}
+/* ----- Archives de la synthèse : colonnes supprimées (S.arch) ----- */
+const nivZ=l=>[...new Set(l.flatMap(z=>[...Object.keys(z.et||{}),...Object.keys(z.ti||{})]))].sort((a,b)=>b-a);
+function archives(){
+  cur=null;view='arch';const A=S.arch||[];
+  $('view').innerHTML='<button class="sec back" id="back">‹ Synthèse devoirs</button><h1>Archives</h1>'+(A.length?'':'<p class="note">Les colonnes supprimées de la synthèse viendront se ranger ici.</p>')+TYPES.map(t=>{
+    const zs=A.filter(z=>z.k===t.k);if(!zs.length)return '';
+    return `<section class="zs"><h2>${t.k==='auto'?'Autos':'Bilans'}</h2><div class="zt ev-${t.k}"><table><tr><th></th>${zs.map(z=>{const n=esc(nm(z.k,{num:z.num}));return `<th><div class="zh">${n}<button class="zx" data-ax="${esc(z.id)}" aria-label="Supprimer ${n}">✕</button></div><button class="lnk zr" data-ar="${esc(z.id)}">Remettre</button></th>`}).join('')}<td></td></tr>${nivZ(zs).map(l=>`<tr><th>${l}e</th>${zs.map(z=>{const v=z.et[l]||'creer';return `<td>${z.k==='bilan'?`<div class="zi">${esc(titreZ(z,l))||'—'}</div>`:''}<span class="ze ${v}">${v==='fait'?'FAIT':ZET[v]}</span></td>`}).join('')}<td></td></tr>`).join('')}</table></div></section>`}).join('');
+  $('back').onclick=()=>zones();
+  const get=id=>S.arch.find(z=>z.id===id),n=z=>nm(z.k,{num:z.num});
+  document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ax);ask('Confirmer la suppression de « '+n(z)+' »',()=>{S.arch=S.arch.filter(x=>x!==z);save();archives()})});
+  document.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{const z=get(b.dataset.ar);if(findZ(z.k,z.num))return toast(n(z)+' est déjà dans la synthèse');
+    const {sup,...y}=z;y.et={...z.et};for(const l in y.et)if(y.et[l]==='fait')y.et[l]='ligne';
+    S.arch=S.arch.filter(x=>x!==z);S.zones=[y,...(S.zones||[])];
+    // les classes reprennent leurs dates si leur place est libre
+    S.classes.forEach(c=>{const h=archN(c,z.k,z.num).find(h=>etatH(h)!=='fait'),e=c[z.k]||{};if(h&&!e.date&&!e.entr){c.hist=c.hist.filter(x=>x!==h);c[z.k]={num:z.num,date:h.date,entr:h.entr}}});
+    save();attribuer();zones(z.k);toast(n(z)+' est de retour dans la synthèse')});
 }
 const ZET={creer:'À créer',dispo:'Dispo',ligne:'En ligne'};
 let znK='auto',znZ=null; // znZ : devoir en cours de modification, sinon création
@@ -374,7 +416,7 @@ $('znN').oninput=()=>{$('znN').value=$('znN').value.replace(/\D/g,'')};
 $('znf').onsubmit=e=>{e.preventDefault();const num=numOf($('znN').value),k=znK,autre=findZ(k,num);
   if(!num)return $('znE').textContent='Indiquez un numéro.';
   if(autre&&autre!==znZ)return $('znE').textContent=nm(k,{num})+' est déjà dans la synthèse.';
-  if(znZ){S.classes.forEach(c=>{if(zoneOf(c,k)===znZ)c[k].num=num});znZ.num=num}
+  if(znZ){S.classes.forEach(c=>{archN(c,k,znZ.num).forEach(h=>h.num=num);if(zoneOf(c,k)===znZ)c[k].num=num});znZ.num=num}
   else{const et={};niveaux().forEach(l=>et[l]='creer');S.zones=[{id:uid(),k,num,et,ti:{}},...(S.zones||[])]}
   save();attribuer();document.activeElement.blur();$('zn').classList.remove('on');zones(znZ?undefined:k)};
 function nm(k,e){e=e||{};const n=String(e.num||'').trim(),ti=k==='bilan'?String(e.titre||'').trim():'';return (k==='auto'?'Auto':'Bilan')+(n?' '+n:'')+(ti?(n?' – ':' ')+ti:'')}
@@ -383,16 +425,16 @@ function mig(){(S.classes||[]).forEach(c=>{[c.auto,c.bilan,...(c.hist||[])].forE
   if(k==='auto'){e.num=m?m[1]:t;e.titre=''}else{e.num=m?m[1]:'';e.titre=m?m[2]:t}})});attribuer()}
 function histHtml(c){
   const h=(c.hist||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  return '<section class="hist"><h3>Historique</h3>'+(h.length?h.map(x=>{const t=TYPES.find(t=>t.k===x.k)||TYPES[0];
-    return `<div class="hi"><span class="dot" style="background:${t.c}"></span><span class="t">${esc(nm(x.k,x))}</span><button class="ic" data-hdel="${esc(x.id)}" aria-label="Retirer de l'historique">✕</button><span class="d">${x.date?esc(x.date.slice(8,10)+'/'+x.date.slice(5,7)+'/'+x.date.slice(2,4)):'—'}</span></div>`}).join(''):'<p class="note" style="margin:0">Les évaluations faites viendront se ranger ici.</p>')+'</section>';
+  return '<section class="hist"><h3>Archives</h3>'+(h.length?h.map(x=>{const t=TYPES.find(t=>t.k===x.k)||TYPES[0];
+    return `<div class="hi"><span class="dot" style="background:${t.c}"></span><span class="t">${esc(nm(x.k,x))}</span><button class="ic" data-hdel="${esc(x.id)}" aria-label="Supprimer ${esc(nm(x.k,x))}">✕</button><span class="d">${x.date?esc(x.date.slice(8,10)+'/'+x.date.slice(5,7)+'/'+x.date.slice(2,4)):'—'}</span></div>`}).join(''):'<p class="note" style="margin:0">Les devoirs faits viendront se ranger ici.</p>')+'</section>';
 }
-function render(){mig();if(view==='zones')return zones();if(!cur||!cls(cur))return home();view==='dev'?detail(cur):view==='rem'?remarques(cur):view==='syn'?synthese(cur):classe(cur)}
+function render(){mig();if(view==='zones')return zones();if(view==='arch')return archives();if(!cur||!cls(cur))return home();view==='dev'?detail(cur):view==='rem'?remarques(cur):view==='syn'?synthese(cur):classe(cur)}
 
 function list(){
   $('list').innerHTML=S.classes.map((c,i)=>`<div class="li" style="margin-bottom:8px"><input type="text" data-i="${i}" value="${esc(c.name)}" aria-label="Nom de la classe"><button class="ic" data-up="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button class="ic del" data-del="${i}" aria-label="Supprimer">Suppr.</button></div>`).join('')||'<p class="note">Ajoutez votre première classe ci-dessous.</p>';
   $('list').querySelectorAll('input').forEach(i=>i.oninput=()=>{S.classes[i.dataset.i].name=i.value;save()});
   $('list').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;[S.classes[i-1],S.classes[i]]=[S.classes[i],S.classes[i-1]];save();list()});
-  $('list').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=S.classes[b.dataset.del];ask('Supprimer définitivement la classe '+c.name+', ses évaluations et son historique ?',()=>{S.classes.splice(b.dataset.del,1);delL(c.id);save();list()})});
+  $('list').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=S.classes[b.dataset.del];ask('Supprimer définitivement la classe '+c.name+', ses évaluations et ses archives ?',()=>{S.classes.splice(b.dataset.del,1);delL(c.id);save();list()})});
 }
 function openManage(){list();$('sheet').classList.add('on')}
 $('close').onclick=()=>{$('sheet').classList.remove('on');S.classes.forEach(c=>c.name=c.name.trim()||'Classe');save();render()};
@@ -431,7 +473,7 @@ function classe(id){
   <div class="big2"><button class="pri bigb" id="goR">Mettre une vignette</button></div>
   <section class="hist"><h3>Fiches élèves</h3>${D.el.length?'<p class="note" style="margin:0 0 6px">Touchez un nom pour voir la synthèse de l’élève.</p>':''}${D.el.length?D.el.map(e=>`<div class="fe"><button class="t nm" data-syn="${esc(e.id)}">${esc(e.nom)}</button><span>${fiche(e)}</span><button class="ic" data-edel="${esc(e.id)}" aria-label="Supprimer une vignette de ${esc(e.nom)}">✕</button></div>`).join(''):'<p class="note">Aucun élève pour l’instant. Importez le fichier avec le bouton « Import / Export » de l’accueil</p>'}</section>`;
   $('back').onclick=home;
-  $('goD').onclick=()=>detail(id);
+  $('goD').onclick=()=>{SEL={};detail(id)};
   document.querySelectorAll('[data-syn]').forEach(b=>b.onclick=()=>{SY.q='';SY.st=b.dataset.syn;synthese(id)});
   $('goR').onclick=()=>{rzReset();remarques(id)};
   document.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{
@@ -640,16 +682,17 @@ async function applyImport(plan,keepDev,file){
     for(const t in p.syn)for(const k in p.syn[t])if(p.syn[t][k].appRed)((L.app[c.id][t]=L.app[c.id][t]||{})[k]=p.syn[t][k].app);
     if(plan.dev||!keepDev){c.hist=[];c.auto={};c.bilan={}}
   }
-  const isZ=r=>/^synthese/.test(norm(r[2]));
-  if(plan.dev?plan.dev.slice(1).some(isZ):!keepDev)S.zones=[];
+  const isA=r=>/^archive/.test(norm(r[2])),isZ=r=>isA(r)||/^synthese/.test(norm(r[2]));let der=null;
+  if(plan.dev?plan.dev.slice(1).some(isZ):!keepDev){S.zones=[];S.arch=[]}
   if(plan.dev&&!plan.dev.slice(1).some(isZ))S.zmig=0; // ancien fichier : ses devoirs entrent dans la synthèse
   if(plan.dev)plan.dev.slice(1).forEach(r=>{
     if(isZ(r)){const k=/auto/.test(norm(r[1]))?'auto':'bilan',num=numOf(r[3]),l=nivOf({name:r[0]}),s=norm(r[5]);if(!num||!l)return;
-      let z=findZ(k,num);if(!z)S.zones.push(z={id:uid(),k,num,et:{},ti:{}});if(k==='bilan'&&String(r[4]||'').trim())z.ti[l]=String(r[4]).trim();z.et[l]=/dispo/.test(s)?'dispo':/ligne/.test(s)?'ligne':'creer';return}
+      if(isA(r)){if(!der||der.k!==k||der.num!==num||l in der.et)S.arch.push(der={id:uid(),k,num,et:{},ti:{},sup:toISO(r[7])});der.et[l]=/dispo/.test(s)?'dispo':/ligne/.test(s)?'ligne':/fait/.test(s)?'fait':'creer';if(k==='bilan'&&String(r[4]||'').trim())der.ti[l]=String(r[4]).trim();return}
+      let z=findZ(k,num);if(!z)S.zones.push(z={id:uid(),k,num,et:{},ti:{}});if(k==='bilan'&&String(r[4]||'').trim())z.ti[l]=String(r[4]).trim();z.et[l]=/dispo/.test(s)?'dispo':/ligne|fait/.test(s)?'ligne':'creer';return}
     const c=S.classes.find(x=>ck(x.name)===ck(r[0]));if(!c)return;
     const k=/auto/.test(norm(r[1]))?'auto':/bilan/.test(norm(r[1]))?'bilan':null;if(!k)return;
     const e={num:String(r[3]||'').trim(),titre:String(r[4]||'').trim(),etat:/creer/.test(norm(r[5]))?'creer':/dispo/.test(norm(r[5]))?'dispo':/ligne/.test(norm(r[5]))?'ligne':'',entr:toISO(r[6]),date:toISO(r[7])};
-    if(/cours/.test(norm(r[2])))c[k]=e;else (c.hist=c.hist||[]).push({id:uid(),k,num:e.num,titre:e.titre,date:e.date,entr:e.entr});
+    if(/cours/.test(norm(r[2])))c[k]=e;else (c.hist=c.hist||[]).push({id:uid(),k,num:e.num,titre:e.titre,date:e.date,entr:e.entr,...(e.etat?{etat:e.etat}:{})});
   });
   FILE={name:file.name,base:file.base,ods:file.ods,at:file.at};
   saveL();save();
@@ -737,9 +780,10 @@ async function buildOds(){
   const dev=[['Classe','Devoir','Statut','N°','Titre','État','Entraînement','Test']];
   S.classes.forEach(c=>{
     TYPES.forEach(t=>{const e=devOf(c,t.k);if((e.date||e.entr||e.etat||String(e.num||'').trim()||String(e.titre||'').trim()))dev.push([c.name,t.k==='auto'?'Auto':'Bilan','en cours',String(e.num||''),String(e.titre||''),ETATS[e.etat]||'',dFR(e.entr),dFR(e.date)])});
-    (c.hist||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(e=>dev.push([c.name,e.k==='auto'?'Auto':'Bilan','fait',String(e.num||''),String(e.titre||''),'',dFR(e.entr),dFR(e.date)]));
+    (c.hist||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(e=>dev.push([c.name,e.k==='auto'?'Auto':'Bilan','fait',String(e.num||''),String(e.titre||''),ETATS[etatH(e)]||'',dFR(e.entr),dFR(e.date)]));
   });
-  (S.zones||[]).forEach(z=>niveaux().forEach(l=>dev.push([l+'e',z.k==='auto'?'Auto':'Bilan','synthèse',z.num,titreZ(z,l),ETATS[z.et[l]||'creer'],'',''])));
+  (S.zones||[]).forEach(z=>niveaux().forEach(l=>dev.push([l+'e',z.k==='auto'?'Auto':'Bilan','synthèse',z.num,titreZ(z,l),ETATS[etatZ(z,l)],'',''])));
+  (S.arch||[]).forEach(z=>nivZ([z]).forEach(l=>dev.push([l+'e',z.k==='auto'?'Auto':'Bilan','archive',z.num,titreZ(z,l),ETATS[z.et[l]||'creer'],'',dFR(z.sup)])));
   const sp=doc.getElementsByTagNameNS(O_NS,'spreadsheet')[0],lastT=[...sp.children].filter(x=>x.localName==='table').pop();
   const ref=lastT?lastT.nextSibling:null;
   sp.insertBefore(newTable(doc,SH_REM,rem),ref);sp.insertBefore(newTable(doc,SH_DEV,dev),ref);
@@ -916,6 +960,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 render();syncNote(false);
+// appli restée ouverte jusqu'au lendemain : les tests passés sont archivés au retour
+let jour=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&jour!==today()){jour=today();attribuer();if(['home','zones','dev'].includes(view))render()}});
 (async()=>{const[f,y]=await Promise.all([idbGet('file'),idbGet('syn')]);if(f)FILE={name:f.name,base:f.base,ods:f.ods,at:f.at};if(y)SYN=y;if(view==='syn')render()})();
 }
 </script>
